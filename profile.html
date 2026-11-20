@@ -2,12 +2,9 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Memora - Profile</title>
-
     <link rel="stylesheet" href="style.css">
 
     <!-- Prevent light-mode flash -->
@@ -16,26 +13,19 @@
             document.documentElement.classList.add("dark-mode");
         }
     </script>
-
 </head>
 
-
 <body>
-
     <div class="dashboard">
 
         <!-- ================= SIDEBAR ================= -->
-
         <aside class="sidebar">
-
             <div class="logo">
                 <h2>Mem<span>ora</span></h2>
                 <p>Study smarter</p>
             </div>
 
-
             <nav class="navigation">
-
                 <a href="dashboard.html" class="nav-item">
                     <span class="nav-icon">🏠</span>
                     <span>Dashboard</span>
@@ -55,76 +45,49 @@
                     <span class="nav-icon">📊</span>
                     <span>Progress</span>
                 </a>
-
             </nav>
 
             <!-- THEME TOGGLE -->
-
             <div class="theme-switch">
-
                 <span id="themeIcon">🌙</span>
-
-                <span id="themeText">
-                    Dark Mode
-                </span>
-
-                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"
-                    aria-pressed="false">
-
+                <span id="themeText">Dark Mode</span>
+                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
                     <span class="toggle-circle"></span>
-
                 </button>
-
             </div>
-
         </aside>
 
-
-
         <!-- ================= MAIN ================= -->
-
         <main class="main-content">
 
-
             <!-- HEADER -->
-
             <header class="topbar">
-
                 <div>
-
-                    <h1>
-                        My Profile
-                    </h1>
-
-                    <p>
-                        Manage your personal information
-                    </p>
-
+                    <h1>My Profile</h1>
+                    <p>Manage your student credentials, personal preferences, and workspaces.</p>
                 </div>
 
-                <a href="profile.html" class="profile-btn" aria-label="Profile">
-                    👤
-                </a>
+                <div class="global-header-actions">
+                    <button type="button" class="global-create-task-button" data-create-task>
+                        <span>+</span>
+                        Create Task
+                    </button>
 
+                    <button type="button" class="global-profile-button" data-profile-button aria-label="Open profile">
+                    </button>
+                </div>
             </header>
 
             <section class="profile-card">
-
                 <div class="profile-header">
-
-                    <div class="profile-picture">
-                        👤
-                    </div>
-
+                    <div class="profile-picture">👤</div>
                     <div>
-                        <h2>Student Name</h2>
-                        <p>student@example.com</p>
+                        <h2>Janwi</h2>
+                        <p>janwi@student.edu</p>
                     </div>
-
                 </div>
 
                 <div class="profile-info">
-
                     <div class="info-row">
                         <span>Course</span>
                         <strong>B.Tech CSE</strong>
@@ -132,36 +95,27 @@
 
                     <div class="info-row">
                         <span>Year</span>
-                        <strong>2nd Year</strong>
+                        <strong>3rd Year</strong>
                     </div>
 
                     <div class="info-row">
                         <span>University/College</span>
-                        <strong>University/College Name</strong>
+                        <strong>Institute of Technology</strong>
                     </div>
-
                 </div>
 
                 <div class="buttons">
-
-                    <button id="editProfile">
-                        Edit Profile
-                    </button>
-
-                    <button id="logout" class="logout">
-                        Logout
-                    </button>
-
+                    <button id="editProfile" type="button">Edit Profile</button>
+                    <button id="logout" class="logout" type="button">Logout</button>
                 </div>
-
             </section>
 
         </main>
-
     </div>
 
+    <!-- SCRIPTS -->
     <script src="script.js"></script>
-
+    <script src="task-system.js"></script>
 </body>
 
 </html>

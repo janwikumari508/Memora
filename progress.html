@@ -2,488 +2,152 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Progress - Memora</title>
-
     <link rel="stylesheet" href="style.css">
 
+    <!-- Prevent light-mode flash -->
     <script>
         if (localStorage.getItem("theme") === "dark") {
             document.documentElement.classList.add("dark-mode");
         }
     </script>
-
 </head>
 
-
 <body>
-
     <div class="dashboard">
 
-
         <!-- ================= SIDEBAR ================= -->
-
         <aside class="sidebar">
-
             <div class="logo">
-
-                <h2>
-                    Mem<span>ora</span>
-                </h2>
-
-                <p>
-                    Study smarter
-                </p>
-
+                <h2>Mem<span>ora</span></h2>
+                <p>Study smarter</p>
             </div>
-
 
             <nav class="navigation">
-
                 <a href="dashboard.html" class="nav-item">
-
-                    <span class="nav-icon">
-                        🏠
-                    </span>
-
-                    <span>
-                        Dashboard
-                    </span>
-
+                    <span class="nav-icon">🏠</span>
+                    <span>Dashboard</span>
                 </a>
-
 
                 <a href="calendar.html" class="nav-item">
-
-                    <span class="nav-icon">
-                        📅
-                    </span>
-
-                    <span>
-                        Calendar
-                    </span>
-
+                    <span class="nav-icon">📅</span>
+                    <span>Calendar</span>
                 </a>
-
 
                 <a href="task.html" class="nav-item">
-
-                    <span class="nav-icon">
-                        ✓
-                    </span>
-
-                    <span>
-                        Tasks
-                    </span>
-
+                    <span class="nav-icon">✓</span>
+                    <span>Tasks</span>
                 </a>
-
 
                 <a href="progress.html" class="nav-item active">
-
-                    <span class="nav-icon">
-                        📊
-                    </span>
-
-                    <span>
-                        Progress
-                    </span>
-
+                    <span class="nav-icon">📊</span>
+                    <span>Progress</span>
                 </a>
-
             </nav>
 
-
-            <!-- THEME -->
-
+            <!-- THEME SWITCH -->
             <div class="theme-switch">
-
-                <span id="themeIcon">
-                    🌙
-                </span>
-
-                <span id="themeText">
-                    Dark Mode
-                </span>
-
-                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"
-                    aria-pressed="false">
-
+                <span id="themeIcon">🌙</span>
+                <span id="themeText">Dark Mode</span>
+                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
                     <span class="toggle-circle"></span>
-
                 </button>
+            </div>
+        </aside>
+
+        <!-- ================= MAIN CONTENT ================= -->
+        <main class="main-content">
+
+            <!-- PAGE HEADER -->
+            <header class="page-header">
+                <div>
+                    <h1>Your Study Progress</h1>
+                    <p>Real-time analytics, productivity trends, and subject completion.</p>
+                </div>
+
+                <div class="global-header-actions">
+                    <button type="button" class="global-create-task-button" data-create-task>
+                        <span>+</span>
+                        Create Task
+                    </button>
+
+                    <button type="button" class="global-profile-button" data-profile-button aria-label="Open profile">
+                    </button>
+                </div>
+            </header>
+
+            <!-- OVERALL PROGRESS -->
+            <section class="overall-progress">
+                <div class="progress-circle">
+                    <div>
+                        <strong>0%</strong>
+                        <span>Completed</span>
+                    </div>
+                </div>
+
+                <div class="progress-info">
+                    <h2>Overall Progress</h2>
+                    <p>Calculating your topic completion stats...</p>
+
+                    <div class="large-progress-bar">
+                        <div class="large-progress" style="width: 0%;"></div>
+                    </div>
+
+                    <div class="progress-numbers">
+                        <!-- Populated dynamically by task-system.js -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- WEEKLY PRODUCTIVITY TRENDS -->
+            <section class="progress-card-box" style="margin-bottom: 20px;">
+                <h3>Weekly Productivity Trend</h3>
+                <p class="subtitle">Completed topics over the past 7 days</p>
+                <div class="productivity-chart" id="progressTrendsContainer">
+                    <!-- Populated dynamically by task-system.js -->
+                </div>
+            </section>
+
+            <!-- ANALYTICS GRID: SUBJECTS & RISKS -->
+            <div class="progress-analytics-grid">
+
+                <!-- SUBJECT PROGRESS -->
+                <section class="progress-card-box">
+                    <h3>Subject Completion</h3>
+                    <p class="subtitle">Progress breakdown by topic and course</p>
+                    <div id="progressSubjectsList">
+                        <!-- Populated dynamically by task-system.js -->
+                    </div>
+                </section>
+
+                <!-- TOPICS AT RISK -->
+                <section class="progress-card-box">
+                    <h3>Topics At Risk & Overdue</h3>
+                    <p class="subtitle">Tasks past due or needing urgent revision</p>
+                    <div id="progressRiskList">
+                        <!-- Populated dynamically by task-system.js -->
+                    </div>
+                </section>
 
             </div>
 
-        </aside>
-
-
-
-        <!-- ================= MAIN ================= -->
-
-        <main class="main-content">
-
-
-            <header class="page-header">
-
-                <div>
-
-                    <h1>
-                        Your Progress
-                    </h1>
-
-                    <p>
-                        See how far you've come.
-                    </p>
-
-                </div>
-
-            </header>
-
-
-
-            <!-- OVERALL PROGRESS -->
-
-            <section class="overall-progress">
-
-
-                <div class="progress-circle">
-
-                    <div>
-
-                        <strong>
-                            68%
-                        </strong>
-
-                        <span>
-                            Completed
-                        </span>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="progress-info">
-
-                    <h2>
-                        Overall Progress
-                    </h2>
-
-                    <p>
-                        You have completed 17 out of 25 planned topics.
-                    </p>
-
-
-                    <div class="large-progress-bar">
-
-                        <div class="large-progress" style="width:68%;">
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="progress-numbers">
-
-
-                        <div>
-
-                            <strong>
-                                17
-                            </strong>
-
-                            <span>
-                                Completed
-                            </span>
-
-                        </div>
-
-
-                        <div>
-
-                            <strong>
-                                6
-                            </strong>
-
-                            <span>
-                                Remaining
-                            </span>
-
-                        </div>
-
-
-                        <div>
-
-                            <strong>
-                                2
-                            </strong>
-
-                            <span>
-                                At Risk
-                            </span>
-
-                        </div>
-
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-
-            <!-- SUBJECT PROGRESS -->
-
-            <section class="subject-section">
-
-                <h2>
-                    Subject Progress
-                </h2>
-
-
-                <div class="subject">
-
-                    <div class="subject-header">
-
-                        <span>
-                            Data Structures
-                        </span>
-
-                        <strong>
-                            75%
-                        </strong>
-
-                    </div>
-
-                    <div class="subject-bar">
-
-                        <div class="subject-fill" style="width:75%;">
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="subject">
-
-                    <div class="subject-header">
-
-                        <span>
-                            Algorithms
-                        </span>
-
-                        <strong>
-                            60%
-                        </strong>
-
-                    </div>
-
-                    <div class="subject-bar">
-
-                        <div class="subject-fill" style="width:60%;">
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="subject">
-
-                    <div class="subject-header">
-
-                        <span>
-                            Operating Systems
-                        </span>
-
-                        <strong>
-                            45%
-                        </strong>
-
-                    </div>
-
-                    <div class="subject-bar">
-
-                        <div class="subject-fill" style="width:45%;">
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="subject">
-
-                    <div class="subject-header">
-
-                        <span>
-                            JavaScript
-                        </span>
-
-                        <strong>
-                            80%
-                        </strong>
-
-                    </div>
-
-                    <div class="subject-bar">
-
-                        <div class="subject-fill" style="width:80%;">
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-
-            <!-- AT RISK -->
-
-            <section class="risk-section">
-
-                <div class="section-header">
-
-                    <div>
-
-                        <h2>
-                            Topics At Risk
-                        </h2>
-
-                        <p>
-                            These topics may need revision.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="risk-item">
-
-                    <div>
-
-                        <h3>
-                            Recursion
-                        </h3>
-
-                        <p>
-                            Algorithms
-                        </p>
-
-                    </div>
-
-                    <span>
-                        Needs Revision
-                    </span>
-
-                </div>
-
-
-
-                <div class="risk-item">
-
-                    <div>
-
-                        <h3>
-                            Linked List
-                        </h3>
-
-                        <p>
-                            Data Structures
-                        </p>
-
-                    </div>
-
-                    <span>
-                        Needs Revision
-                    </span>
-
-                </div>
-
-            </section>
-
-
-
             <!-- RECENT ACTIVITY -->
-
-            <section class="activity-section">
-
-                <h2>
-                    Recent Activity
-                </h2>
-
-
-                <div class="activity">
-
-                    <span>
-                        ✓
-                    </span>
-
-                    <div>
-
-                        <h3>
-                            Binary Search completed
-                        </h3>
-
-                        <p>
-                            Today
-                        </p>
-
-                    </div>
-
+            <section class="progress-card-box">
+                <h3>Recent Activity Feed</h3>
+                <p class="subtitle">Audit log of your completed tasks and study milestones</p>
+                <div id="progressActivityList">
+                    <!-- Populated dynamically by task-system.js -->
                 </div>
-
-
-
-                <div class="activity">
-
-                    <span>
-                        ✓
-                    </span>
-
-                    <div>
-
-                        <h3>
-                            Arrays revised
-                        </h3>
-
-                        <p>
-                            Yesterday
-                        </p>
-
-                    </div>
-
-                </div>
-
-
             </section>
-
 
         </main>
-
     </div>
 
-
+    <!-- SCRIPTS -->
     <script src="script.js"></script>
     <script src="task-system.js"></script>
-
 </body>
 
 </html>

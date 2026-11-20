@@ -12,6 +12,39 @@ Currently developed using HTML, CSS, and JavaScript, Memora provides a foundatio
 
 ⸻
 
+                         MEMORA
+                           |
+                  Public Landing Page
+                           |
+             +-------------+-------------+
+             |                           |
+          Sign Up                      Login
+             |                           |
+             +-------------+-------------+
+                           |
+                    User Dashboard
+                           |
+                  Workspace Selection
+                           |
+              +------------+------------+
+              |                         |
+        MEMORA FOCUS              MEMORA CONNECT
+       Personal Workspace       Collaboration Workspace
+              |                         |
+       Personal Dashboard          Project Dashboard
+       Task Management             Team Management
+       Revision Calendar            Shared Tasks
+       Goals & Progress             Meetings & Events
+       Notes & Reminders             Documents & Milestones
+              |                         |
+              +------------+------------+
+                           |
+                      Shared Backend
+                           |
+                       REST APIs
+                           |
+                        Database
+
 📌 Table of Contents
 
 * Overview

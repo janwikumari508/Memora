@@ -2,483 +2,180 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Tasks - Memora</title>
-
     <link rel="stylesheet" href="style.css">
 
+    <!-- Prevent light-mode flash -->
     <script>
         if (localStorage.getItem("theme") === "dark") {
             document.documentElement.classList.add("dark-mode");
         }
     </script>
-
 </head>
 
-
 <body>
-
     <div class="dashboard">
 
-
         <!-- ================= SIDEBAR ================= -->
-
         <aside class="sidebar">
-
             <div class="logo">
-
-                <h2>
-                    Mem<span>ora</span>
-                </h2>
-
-                <p>
-                    Study smarter
-                </p>
-
+                <h2>Mem<span>ora</span></h2>
+                <p>Study smarter</p>
             </div>
-
 
             <nav class="navigation">
-
                 <a href="dashboard.html" class="nav-item">
-
-                    <span class="nav-icon">
-                        🏠
-                    </span>
-
-                    <span>
-                        Dashboard
-                    </span>
-
+                    <span class="nav-icon">🏠</span>
+                    <span>Dashboard</span>
                 </a>
-
 
                 <a href="calendar.html" class="nav-item">
-
-                    <span class="nav-icon">
-                        📅
-                    </span>
-
-                    <span>
-                        Calendar
-                    </span>
-
+                    <span class="nav-icon">📅</span>
+                    <span>Calendar</span>
                 </a>
-
 
                 <a href="task.html" class="nav-item active">
-
-                    <span class="nav-icon">
-                        ✓
-                    </span>
-
-                    <span>
-                        Tasks
-                    </span>
-
+                    <span class="nav-icon">✓</span>
+                    <span>Tasks</span>
                 </a>
-
 
                 <a href="progress.html" class="nav-item">
-
-                    <span class="nav-icon">
-                        📊
-                    </span>
-
-                    <span>
-                        Progress
-                    </span>
-
+                    <span class="nav-icon">📊</span>
+                    <span>Progress</span>
                 </a>
-
             </nav>
 
-
-            <!-- THEME -->
-
+            <!-- THEME SWITCH -->
             <div class="theme-switch">
-
-                <span id="themeIcon">
-                    🌙
-                </span>
-
-                <span id="themeText">
-                    Dark Mode
-                </span>
-
-                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"
-                    aria-pressed="false">
-
+                <span id="themeIcon">🌙</span>
+                <span id="themeText">Dark Mode</span>
+                <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
                     <span class="toggle-circle"></span>
-
                 </button>
-
             </div>
-
         </aside>
 
+        <!-- ================= MAIN CONTENT ================= -->
+        <main class="main-content" id="taskPageContainer">
 
-
-        <!-- ================= MAIN ================= -->
-
-        <main class="main-content">
-
-
+            <!-- HEADER -->
             <header class="header">
-
                 <div class="welcome">
-
-                    <h1>
-                        Tasks
-                    </h1>
-
-                    <p>
-                        Manage your study tasks and stay on track.
-                    </p>
-
+                    <h1>Tasks & Management</h1>
+                    <p>Organize, track, and complete your academic study tasks.</p>
                 </div>
 
-
                 <div class="global-header-actions">
-
                     <button type="button" class="global-create-task-button" data-create-task>
                         <span>+</span>
                         Create Task
                     </button>
 
                     <button type="button" class="global-profile-button" data-profile-button aria-label="Open profile">
-                        <span class="profile-avatar">
-                            J
-                        </span>
-
-                        <span class="profile-button-name">
-                            Janwi
-                        </span>
-
-                        <span class="profile-arrow">
-                            ▾
-                        </span>
                     </button>
-
                 </div>
-
             </header>
 
+            <!-- QUICK STATS BAR -->
+            <section class="task-stats-bar">
+                <div class="task-stat-card">
+                    <div class="task-stat-icon stat-icon-total">📚</div>
+                    <div class="task-stat-info">
+                        <h4 id="taskStatTotal">0</h4>
+                        <p>Total Tasks</p>
+                    </div>
+                </div>
 
+                <div class="task-stat-card">
+                    <div class="task-stat-icon stat-icon-pending">⏱️</div>
+                    <div class="task-stat-info">
+                        <h4 id="taskStatPending">0</h4>
+                        <p>Active Pending</p>
+                    </div>
+                </div>
 
-            <!-- FILTERS -->
+                <div class="task-stat-card">
+                    <div class="task-stat-icon stat-icon-completed">✓</div>
+                    <div class="task-stat-info">
+                        <h4 id="taskStatCompleted">0</h4>
+                        <p>Completed</p>
+                    </div>
+                </div>
 
-            <section class="task-filters">
-
-                <button class="filter active" type="button" data-filter="all">
-
-                    All
-
-                </button>
-
-
-                <button class="filter" type="button" data-filter="pending">
-
-                    Pending
-
-                </button>
-
-
-                <button class="filter" type="button" data-filter="completed">
-
-                    Completed
-
-                </button>
-
-
-                <button class="filter" type="button" data-filter="high">
-
-                    High Priority
-
-                </button>
-
+                <div class="task-stat-card">
+                    <div class="task-stat-icon stat-icon-overdue">⚠️</div>
+                    <div class="task-stat-info">
+                        <h4 id="taskStatOverdue">0</h4>
+                        <p>Overdue</p>
+                    </div>
+                </div>
             </section>
 
-
-
-            <!-- TODAY'S TASKS -->
-
-            <section class="today-section">
-
-                <div class="section-header">
-
-                    <div>
-
-                        <h2>
-                            Today's Tasks
-                        </h2>
-
-                        <p>
-                            Tasks you need to complete today.
-                        </p>
-
+            <!-- CONTROLS: SEARCH, FILTERS & WORKSPACE -->
+            <section class="task-toolbar-container">
+                <div class="task-toolbar-row">
+                    <div class="task-search-wrapper">
+                        <span class="task-search-icon">🔍</span>
+                        <input type="text" id="taskSearchInput" class="task-search-input" placeholder="Search tasks by title, subject, or description...">
+                        <button type="button" id="taskSearchClear" class="task-search-clear" aria-label="Clear search">×</button>
                     </div>
 
+                    <div class="task-sort-wrapper">
+                        <label for="taskSortSelect">Sort by:</label>
+                        <select id="taskSortSelect" class="task-sort-select">
+                            <option value="due_asc">Due Date (Earliest)</option>
+                            <option value="due_desc">Due Date (Latest)</option>
+                            <option value="priority">Priority (High to Low)</option>
+                            <option value="title">Title (A - Z)</option>
+                            <option value="created">Recently Created</option>
+                        </select>
+                    </div>
                 </div>
 
-
-                <div class="task-list" id="todayTaskList">
-
-
-                    <div class="task completed" data-status="completed" data-priority="completed">
-
-                        <input type="checkbox" checked>
-
-                        <div class="task-content">
-
-                            <h3>
-                                Binary Search
-                            </h3>
-
-                            <p>
-                                Data Structures
-                            </p>
-
-                        </div>
-
-                        <span class="task-status">
-                            Completed
-                        </span>
-
+                <div class="task-pill-groups">
+                    <div class="task-filter-pills">
+                        <button type="button" class="pill-btn active" data-task-filter="all">
+                            All <span class="pill-badge" id="badgeFilterAll">0</span>
+                        </button>
+                        <button type="button" class="pill-btn" data-task-filter="pending">
+                            Active <span class="pill-badge" id="badgeFilterPending">0</span>
+                        </button>
+                        <button type="button" class="pill-btn" data-task-filter="completed">
+                            Completed <span class="pill-badge" id="badgeFilterCompleted">0</span>
+                        </button>
+                        <button type="button" class="pill-btn" data-task-filter="overdue">
+                            Overdue <span class="pill-badge" id="badgeFilterOverdue">0</span>
+                        </button>
+                        <button type="button" class="pill-btn" data-task-filter="high">
+                            High Priority <span class="pill-badge" id="badgeFilterHigh">0</span>
+                        </button>
                     </div>
 
-
-
-                    <div class="task" data-status="pending" data-priority="high">
-
-                        <input type="checkbox">
-
-                        <div class="task-content">
-
-                            <h3>
-                                Linked List
-                            </h3>
-
-                            <p>
-                                Data Structures
-                            </p>
-
-                        </div>
-
-                        <span class="task-priority">
-                            High
-                        </span>
-
+                    <div class="task-workspace-pills">
+                        <button type="button" class="pill-btn active" data-workspace-filter="All">
+                            All Workspaces
+                        </button>
+                        <button type="button" class="pill-btn" data-workspace-filter="Personal">
+                            👤 Personal
+                        </button>
+                        <button type="button" class="pill-btn" data-workspace-filter="Collaborative">
+                            👥 Collaborative
+                        </button>
                     </div>
-
-
-
-                    <div class="task" data-status="pending" data-priority="medium">
-
-                        <input type="checkbox">
-
-                        <div class="task-content">
-
-                            <h3>
-                                Recursion
-                            </h3>
-
-                            <p>
-                                Algorithms
-                            </p>
-
-                        </div>
-
-                        <span class="task-priority">
-                            Medium
-                        </span>
-
-                    </div>
-
-
                 </div>
-
             </section>
 
-
-
-            <!-- UPCOMING TASKS -->
-
-            <section class="today-section">
-
-                <div class="section-header">
-
-                    <div>
-
-                        <h2>
-                            Upcoming Tasks
-                        </h2>
-
-                        <p>
-                            Tasks scheduled for upcoming days.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="task-list">
-
-
-                    <div class="task">
-
-                        <input type="checkbox">
-
-                        <div class="task-content">
-
-                            <h3>
-                                Binary Trees
-                            </h3>
-
-                            <p>
-                                Data Structures · Tomorrow
-                            </p>
-
-                        </div>
-
-                        <span class="task-priority">
-                            High
-                        </span>
-
-                    </div>
-
-
-
-                    <div class="task">
-
-                        <input type="checkbox">
-
-                        <div class="task-content">
-
-                            <h3>
-                                Graph Traversal
-                            </h3>
-
-                            <p>
-                                Algorithms · Upcoming
-                            </p>
-
-                        </div>
-
-                        <span class="task-priority">
-                            Medium
-                        </span>
-
-                    </div>
-
-
-                </div>
-
-            </section>
-
+            <!-- DYNAMIC TASK LIST CONTAINER -->
+            <div id="tasksDynamicList"></div>
 
         </main>
-
     </div>
 
-
-
-    <!-- ================= ADD TASK MODAL ================= -->
-
-    <div class="modal-overlay" id="taskModal">
-
-
-        <div class="task-modal">
-
-
-            <div class="modal-header">
-
-                <h2>
-                    Add New Task
-                </h2>
-
-
-                <button class="close-modal" id="closeTaskModal" type="button">
-
-                    ×
-
-                </button>
-
-            </div>
-
-
-
-            <form id="newTaskForm">
-
-
-                <label for="taskName">
-                    Task Name
-                </label>
-
-                <input type="text" id="taskName" placeholder="e.g. Binary Search" required>
-
-
-
-                <label for="taskSubject">
-                    Subject
-                </label>
-
-                <input type="text" id="taskSubject" placeholder="e.g. Data Structures" required>
-
-
-
-                <label for="taskDate">
-                    Date
-                </label>
-
-                <input type="date" id="taskDate" required>
-
-
-
-                <label for="taskPriority">
-                    Priority
-                </label>
-
-                <select id="taskPriority">
-
-                    <option value="High">
-                        High
-                    </option>
-
-                    <option value="Medium">
-                        Medium
-                    </option>
-
-                    <option value="Low">
-                        Low
-                    </option>
-
-                </select>
-
-
-
-                <button type="submit" class="save-task">
-
-                    Add Task
-
-                </button>
-
-
-            </form>
-
-        </div>
-
-    </div>
-
-
-
+    <!-- SCRIPTS -->
     <script src="script.js"></script>
     <script src="task-system.js"></script>
-
 </body>
 
 </html>
