@@ -1,407 +1,608 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memora - Welcome</title>
-
-    <!-- Using the ONE existing CSS file -->
-    <link rel="stylesheet" href="style.css">
-
-    <!-- Prevent dark-mode flash on page load -->
-    <script>
-        if (localStorage.getItem("theme") === "dark") {
-            document.documentElement.classList.add("dark-mode");
+    <title>Memora — Academic Productivity & Collaborative Workspace</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        /* Home Landing Page Specific Styles */
+        .home-navbar {
+            height: 76px;
+            padding: 0 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(248, 249, 246, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-subtle);
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
-    </script>
+
+        html.dark-mode .home-navbar {
+            background: rgba(18, 22, 20, 0.88);
+        }
+
+        .home-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            list-style: none;
+        }
+
+        .home-nav-links a {
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: color var(--transition-fast);
+        }
+
+        .home-nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .home-nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* Hero */
+        .home-hero {
+            padding: 80px 24px 48px 24px;
+            text-align: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: var(--sage-light);
+            color: var(--sage);
+            border: 1px solid var(--sage-border);
+            border-radius: var(--radius-full);
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 22px;
+            letter-spacing: 0.02em;
+        }
+
+        .home-hero h1 {
+            font-size: 3.2rem;
+            font-weight: 800;
+            line-height: 1.15;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            letter-spacing: -0.03em;
+        }
+
+        .home-hero h1 span.highlight-sage {
+            color: var(--sage);
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .home-hero h1 span.highlight-lavender {
+            color: var(--primary);
+        }
+
+        .home-hero p {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            max-width: 680px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Workspace Selection Grid */
+        .workspace-selection-section {
+            padding: 40px 24px 80px 24px;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .section-header-center {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-header-center h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .section-header-center p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+        }
+
+        .workspace-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-xl);
+            padding: 40px 36px;
+            display: flex;
+            flex-direction: column;
+            transition: all var(--transition-base);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .workspace-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--border-subtle);
+            transition: background var(--transition-base);
+        }
+
+        .workspace-card.personal::before {
+            background: linear-gradient(90deg, var(--sage), var(--accent-leaf));
+        }
+
+        .workspace-card.collaborative::before {
+            background: linear-gradient(90deg, var(--primary), var(--accent-lavender));
+        }
+
+        .workspace-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--border-strong);
+        }
+
+        .ws-card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .ws-card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .personal .ws-card-icon {
+            background: var(--sage-light);
+            color: var(--sage);
+        }
+
+        .collaborative .ws-card-icon {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .ws-card-tag {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+
+        .ws-card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ws-card-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.55;
+        }
+
+        .ws-feature-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 32px;
+            flex-grow: 1;
+        }
+
+        .ws-feature-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .ws-feature-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .personal .ws-feature-check {
+            background: var(--sage-light);
+            color: var(--sage);
+        }
+
+        .collaborative .ws-feature-check {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .ws-action-btn {
+            width: 100%;
+            padding: 13px;
+            font-size: 0.98rem;
+        }
+
+        /* Features Section */
+        .home-features-section {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 80px 24px;
+        }
+
+        .features-container {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 28px;
+            margin-top: 40px;
+        }
+
+        .feature-item {
+            padding: 28px 24px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-canvas);
+            transition: all var(--transition-fast);
+        }
+
+        .feature-item:hover {
+            border-color: var(--border-medium);
+            background: var(--bg-surface);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .feature-icon-box {
+            font-size: 1.7rem;
+            margin-bottom: 14px;
+        }
+
+        .feature-item h3 {
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+        }
+
+        .feature-item p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Team & Contact Section */
+        .home-team-section {
+            padding: 80px 24px;
+            max-width: 900px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .team-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 36px;
+        }
+
+        .team-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .team-info {
+            text-align: left;
+        }
+
+        .team-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .team-role {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .team-social-links {
+            display: flex;
+            gap: 10px;
+        }
+
+        .team-social-links a {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-inset);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: all var(--transition-fast);
+        }
+
+        .team-social-links a:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        /* Footer */
+        .home-footer {
+            padding: 32px 24px;
+            text-align: center;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            background: var(--bg-surface);
+        }
+
+        @media (max-width: 820px) {
+            .home-navbar { padding: 0 20px; }
+            .home-nav-links { display: none; }
+            .workspace-grid { grid-template-columns: 1fr; }
+            .features-grid { grid-template-columns: 1fr; }
+            .team-cards { grid-template-columns: 1fr; }
+            .home-hero h1 { font-size: 2.3rem; }
+        }
+    </style>
 </head>
-
 <body>
+    <canvas id="leafCanvas"></canvas>
 
-    <!-- ========== NAVBAR ========== -->
-    <nav class="home-nav">
+    <!-- Top Navigation -->
+    <header class="home-navbar">
+        <a href="home.html" class="logo-wrapper">
+            <div class="logo-leaf-icon">🌿</div>
+            <div class="logo-text">
+                <h2>MEM<span>ORA</span></h2>
+                <span class="logo-subtitle">Academic Suite</span>
+            </div>
+        </a>
 
-        <!-- Brand / Logo -->
-        <a href="home.html" class="home-nav-brand">MEM<span>ORA</span></a>
-
-        <!-- Navigation links (middle) -->
         <ul class="home-nav-links">
-            <li><a href="#products">Products</a></li>
-            <li><a href="#about">About Us</a></li>
-            <li><a href="#contact">Contact</a></li>
+            <li><a href="#workspaces">Workspaces</a></li>
+            <li><a href="#features">Platform Features</a></li>
+            <li><a href="#team">Creators</a></li>
         </ul>
 
-        <!-- Login / Sign Up (right side) -->
         <div class="home-nav-actions">
-            <a href="login.html" class="btn-outline">Login</a>
-            <a href="login.html" class="btn-primary">Sign Up</a>
+            <button id="themeToggle" class="btn-icon" aria-label="Toggle theme">
+                <span id="themeIcon">🌙</span>
+            </button>
+            <a href="login.html" class="btn-outline">Sign In</a>
+            <a href="#workspaces" class="btn-primary">Get Started</a>
         </div>
+    </header>
 
-    </nav>
-
-
-    <!-- ========== HERO SECTION ========== -->
+    <!-- Hero Section -->
     <section class="home-hero">
-
-        <h1>Organize. Focus. Collaborate.</h1>
-
-        <p>One workspace for everything you need to get done.</p>
-
+        <div class="hero-badge">🌿 Intelligent Academic & Collaborative Platform</div>
+        <h1>
+            Cultivate <span class="highlight-sage">focus</span>.<br>
+            Empower <span class="highlight-lavender">collaboration</span>.
+        </h1>
+        <p>
+            Memora bridges individual mastery with team execution. Choose your workspace to begin organizing study goals, managing deadlines, and executing collaborative projects.
+        </p>
     </section>
 
+    <!-- Workspace Selection Section -->
+    <section id="workspaces" class="workspace-selection-section">
+        <div class="section-header-center">
+            <h2>Select Your Workspace</h2>
+            <p>Select the environment tailored to your current workflow</p>
+        </div>
 
-    <!-- ========== PRODUCTS SECTION ========== -->
-    <section id="products" class="home-products">
-
-        <!-- ── MEMORA FOCUS — Visual Workspace Showcase ── -->
-        <div class="focus-showcase">
-
-            <!-- LEFT: Dashboard preview mockup -->
-            <div class="focus-preview" aria-hidden="true">
-
-                <!-- Simulated browser/app chrome -->
-                <div class="preview-chrome">
-                    <span class="chrome-dot chrome-red"></span>
-                    <span class="chrome-dot chrome-yellow"></span>
-                    <span class="chrome-dot chrome-green"></span>
-                    <span class="chrome-title">memora — dashboard</span>
+        <div class="workspace-grid">
+            <!-- Option 1: Personal Workspace -->
+            <article class="workspace-card personal">
+                <div class="ws-card-header">
+                    <div class="ws-card-icon">👤</div>
+                    <div>
+                        <div class="ws-card-tag">Dedicated Focus</div>
+                        <h3 class="ws-card-title">Personal Workspace</h3>
+                    </div>
                 </div>
-
-                <!-- Sidebar -->
-                <div class="preview-body">
-                    <aside class="preview-sidebar">
-                        <div class="preview-brand">MEM<span>ORA</span></div>
-                        <p class="preview-tagline">Study smarter</p>
-                        <nav class="preview-nav">
-                            <div class="preview-nav-item preview-nav-active">
-                                <span>🏠</span> Dashboard
-                            </div>
-                            <div class="preview-nav-item">
-                                <span>📅</span> Calendar
-                            </div>
-                            <div class="preview-nav-item">
-                                <span>✔</span> Tasks
-                            </div>
-                            <div class="preview-nav-item">
-                                <span>📊</span> Progress
-                            </div>
-                        </nav>
-                        <div class="preview-theme-toggle">
-                            ☀️ <span>Light Mode</span>
-                        </div>
-                    </aside>
-
-                    <!-- Main content area -->
-                    <main class="preview-main">
-                        <div class="preview-header-row">
-                            <div>
-                                <h3>Good Morning! 👋</h3>
-                                <p>Ready to make today's study count?</p>
-                            </div>
-                            <div class="preview-create-btn">+ Create Task</div>
-                        </div>
-
-                        <!-- Exam banner -->
-                        <div class="preview-exam-banner">
-                            <div>
-                                <div class="preview-exam-label">UPCOMING EXAM</div>
-                                <div class="preview-exam-title">JavaScript Examination</div>
-                                <div class="preview-exam-sub">Keep going! You are making progress every day.</div>
-                            </div>
-                            <div class="preview-exam-date">15<br><small>OCT</small></div>
-                        </div>
-
-                        <!-- Stats row -->
-                        <div class="preview-stats">
-                            <div class="preview-stat">📚 <strong>3</strong><br><small>Topics</small></div>
-                            <div class="preview-stat">✔ <strong>0</strong><br><small>Completed</small></div>
-                            <div class="preview-stat">🔥 <strong>5</strong><br><small>Day Streak</small></div>
-                            <div class="preview-stat">🕐 <strong>24h</strong><br><small>Study Time</small></div>
-                        </div>
-
-                        <!-- Bottom panels -->
-                        <div class="preview-panels">
-                            <div class="preview-panel preview-panel-wide">
-                                <div class="preview-panel-title">Today's Plan <span>View All</span></div>
-                                <div class="preview-panel-empty">No tasks for today. Click <em>Create Task</em> to add one.</div>
-                            </div>
-                        </div>
-                        <div class="preview-panels preview-panels-split">
-                            <div class="preview-panel">
-                                <div class="preview-panel-title">Revision Calendar <span>View</span></div>
-                                <div class="preview-cal-days">
-                                    <div class="preview-cal-day">MON<br><strong>28</strong></div>
-                                    <div class="preview-cal-day">TUE<br><strong>29</strong></div>
-                                    <div class="preview-cal-day preview-cal-today">WED<br><strong>30</strong><br><small>Today</small></div>
-                                    <div class="preview-cal-day">THU<br><strong>01</strong></div>
-                                    <div class="preview-cal-day">FRI<br><strong>02</strong></div>
-                                </div>
-                            </div>
-                            <div class="preview-panel">
-                                <div class="preview-panel-title">Progress <span>View</span></div>
-                                <div class="preview-progress-ring">
-                                    <svg viewBox="0 0 60 60" width="60" height="60">
-                                        <circle cx="30" cy="30" r="24" fill="none" stroke="#2e2347" stroke-width="6"/>
-                                        <circle cx="30" cy="30" r="24" fill="none" stroke="#a78bfa" stroke-width="6"
-                                            stroke-dasharray="100.5" stroke-dashoffset="33" stroke-linecap="round"
-                                            transform="rotate(-90 30 30)"/>
-                                    </svg>
-                                    <span class="preview-ring-pct">67%</span>
-                                </div>
-                                <div class="preview-legend">
-                                    <span class="preview-dot-purple"></span> Completed
-                                    <span class="preview-dot-gray"></span> Remaining
-                                </div>
-                            </div>
-                        </div>
-                    </main>
-                </div>
-            </div>
-
-            <!-- RIGHT: Text + features + CTA -->
-            <div class="focus-info">
-                <p class="focus-label">PERSONAL WORKSPACE</p>
-                <h2>Memora <span>Focus</span></h2>
-                <p class="focus-desc">
-                    Everything you need to study smarter — manage your tasks,
-                    track your calendar, monitor progress, and stay consistent
-                    with your revision schedule, all in one distraction-free workspace.
+                <p class="ws-card-desc">
+                    A distraction-free productivity cockpit for solo academic mastery. Schedule tasks, track revision intervals, monitor topic completion, and store resources in the Document Vault.
                 </p>
 
-                <ul class="focus-features">
+                <ul class="ws-feature-list">
                     <li>
-                        <span class="focus-feature-icon">✔</span>
-                        <span><strong>Tasks</strong> — Add and track your daily study tasks</span>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Structured Task Planner</strong> with priority flags and deadlines</span>
                     </li>
                     <li>
-                        <span class="focus-feature-icon">📅</span>
-                        <span><strong>Calendar</strong> — Plan your revision schedule visually</span>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Spaced Revision Calendar</strong> with daily inspection</span>
                     </li>
                     <li>
-                        <span class="focus-feature-icon">🔁</span>
-                        <span><strong>Revision</strong> — Spaced repetition to boost retention</span>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Analytics Engine</strong> tracking day streaks and subject mastery</span>
                     </li>
                     <li>
-                        <span class="focus-feature-icon">📊</span>
-                        <span><strong>Progress</strong> — See how far you've come at a glance</span>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Document Vault</strong> with IndexedDB local storage and category tags</span>
                     </li>
                 </ul>
 
-                <!--
-                    Get Started → opens login.html
-                -->
-                <a href="login.html" class="btn-primary focus-cta">Get Started</a>
-            </div>
+                <button type="button" class="btn-sage ws-action-btn" data-launch-workspace="personal">
+                    Enter Personal Workspace →
+                </button>
+            </article>
 
-        </div>
-
-
-        <!-- ── MEMORA CONNECT collaborative workspace ── -->
-        <div class="home-connect-row">
-            <div class="connect-showcase">
-                <div class="connect-info">
-                    <p class="connect-eyebrow">COLLABORATIVE WORKSPACE</p>
-                    <h2>Memora <span>Connect</span></h2>
-                    <p class="connect-description">Bring your study group into one shared space. Keep projects, tasks, meetings, and useful notes easy to find.</p>
-                    <div class="connect-features" aria-label="Connect features">
-                        <span>👥 Shared team space</span>
-                        <span>✓ Group task lists</span>
-                        <span>📅 Meeting planning</span>
-                        <span>📄 Shared notes</span>
-                    </div>
-                    <a href="login.html" class="btn-primary connect-cta">Get started with Connect</a>
-                </div>
-
-                <div class="connect-preview" aria-label="Preview of a Memora Connect study group">
-                    <div class="connect-preview-top">
-                        <div>
-                            <span class="connect-status"><i></i> STUDY GROUP</span>
-                            <h3>Computer Science · Team Alpha</h3>
-                            <p>Shared workspace</p>
-                        </div>
-                        <div class="connect-avatars" aria-label="4 group members">
-                            <span>JK</span><span>AM</span><span>RS</span><span>+1</span>
-                        </div>
-                    </div>
-
-                    <div class="connect-preview-grid">
-                        <article class="connect-preview-card connect-project-card">
-                            <div class="connect-card-heading"><span>📚</span><span>PROJECT</span></div>
-                            <h4>Campus Study Planner</h4>
-                            <p>Design and build the semester project together.</p>
-                            <div class="connect-progress-label"><span>Team progress</span><strong>68%</strong></div>
-                            <div class="connect-progress-track"><span></span></div>
-                        </article>
-                        <article class="connect-preview-card">
-                            <div class="connect-card-heading"><span>✓</span><span>TEAM TASKS</span></div>
-                            <ul class="connect-task-list">
-                                <li><span class="connect-task-check done">✓</span><span>Finalize wireframes</span><small>Done</small></li>
-                                <li><span class="connect-task-check"></span><span>Review API endpoints</span><small>Today</small></li>
-                                <li><span class="connect-task-check"></span><span>Prepare demo slides</span><small>Fri</small></li>
-                            </ul>
-                        </article>
-                        <article class="connect-preview-card connect-meeting-card">
-                            <div class="connect-card-heading"><span>🗓️</span><span>NEXT MEETING</span></div>
-                            <h4>Project check-in</h4>
-                            <p>Today · 4:30 PM <span>· 4 members</span></p>
-                        </article>
-                        <article class="connect-preview-card connect-note-card">
-                            <div class="connect-card-heading"><span>📝</span><span>SHARED NOTE</span></div>
-                            <h4>Revision resources</h4>
-                            <p>Lecture notes, links, and exam prep in one place.</p>
-                        </article>
+            <!-- Option 2: Collaborative Workspace -->
+            <article class="workspace-card collaborative">
+                <div class="ws-card-header">
+                    <div class="ws-card-icon">👥</div>
+                    <div>
+                        <div class="ws-card-tag">Team Coordination</div>
+                        <h3 class="ws-card-title">Collaborative Workspace</h3>
                     </div>
                 </div>
-            </div>
+                <p class="ws-card-desc">
+                    A shared hub designed for study groups, hackathon squads, and course projects. Manage deliverables together, schedule meetings with clear agendas, and share project assets.
+                </p>
+
+                <ul class="ws-feature-list">
+                    <li>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Team Overview & Milestones</strong> with progress tracking</span>
+                    </li>
+                    <li>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Shared Deliverables</strong> with assignees and statuses</span>
+                    </li>
+                    <li>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Meeting Room Hub</strong> with agenda topics and live notes</span>
+                    </li>
+                    <li>
+                        <span class="ws-feature-check">✓</span>
+                        <span><strong>Shared Project Repository</strong> and real-time activity feed</span>
+                    </li>
+                </ul>
+
+                <button type="button" class="btn-primary ws-action-btn" data-launch-workspace="collaborative">
+                    Enter Collaborative Workspace →
+                </button>
+            </article>
         </div>
-
     </section>
 
+    <!-- Platform Highlights -->
+    <section id="features" class="home-features-section">
+        <div class="features-container">
+            <div class="section-header-center">
+                <h2>Built for Academic & Professional Rigor</h2>
+                <p>Consistent, client-side data management engineered without clutter</p>
+            </div>
 
-    <!-- ========== WHY MEMORA ========== -->
-    <section id="why" class="home-section">
-
-        <h2>WHY MEMORA?</h2>
-
-        <p>
-            Memora helps students stay on top of their studies by combining
-            task management, revision scheduling, and progress tracking in one
-            clean, distraction-free workspace. Whether you study alone or with
-            a team, Memora adapts to the way you work.
-        </p>
-
-    </section>
-
-
-    <!-- ========== ABOUT MEMORA ========== -->
-    <section id="about" class="home-section">
-
-        <h2>ABOUT MEMORA</h2>
-
-        <p>
-            Memora was built by students, for students. Our goal is simple:
-            make studying less stressful and more effective. We believe that
-            the right tools can make a real difference in how you learn and
-            how much you retain.
-        </p>
-
-    </section>
-
-
-    <!-- ========== CONTACT ========== -->
-    <section id="contact" class="home-section">
-
-        <h2>CONTACT US</h2>
-
-        <!-- Two team member cards, side by side on desktop, stacked on mobile -->
-        <div class="contact-cards">
-
-            <!-- ── Ayush ── -->
-            <div class="contact-card">
-
-                <p class="contact-name">Ayush</p>
-
-                <div class="contact-icons">
-
-                    <!-- LinkedIn icon -->
-                    <a href="https://www.linkedin.com/in/ayush-kumar-5b80523a5/"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-icon"
-                       aria-label="Ayush on LinkedIn">
-                        <!-- Simple LinkedIn SVG — no library needed -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M20.447 20.452H16.89v-5.569c0-1.327-.024-3.037-1.85-3.037-1.851 0-2.134 1.445-2.134 2.939v5.667H9.351V9h3.414v1.561h.046c.476-.899 1.637-1.85 3.37-1.85 3.602 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a1.98 1.98 0 1 1 0-3.96 1.98 1.98 0 0 1 0 3.96zM7.119 20.452H3.553V9h3.566v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.226.792 24 1.771 24h20.451C23.2 24 24 23.226 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                        </svg>
-                    </a>
-
-                    <!-- GitHub icon -->
-                    <a href="https://github.com/kumarayush23658-source"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-icon"
-                       aria-label="Ayush on GitHub">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
-                        </svg>
-                    </a>
-
-                    <!-- Instagram icon -->
-                    <a href="https://www.instagram.com/ayushkumar_248/"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-icon"
-                       aria-label="Ayush on Instagram">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/>
-                        </svg>
-                    </a>
-
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon-box">📊</div>
+                    <h3>True Real-Time Metrics</h3>
+                    <p>Dashboard statistics, calendar days, and progress rings calculate directly from your stored records, not static mock values.</p>
                 </div>
 
-            </div>
-
-
-            <!-- ── Janwi ── -->
-            <div class="contact-card">
-
-                <p class="contact-name">Janwi</p>
-
-                <div class="contact-icons">
-
-                    <!-- LinkedIn icon -->
-                    <a href="https://www.linkedin.com/in/janwi-kumari/"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-icon"
-                       aria-label="Janwi on LinkedIn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M20.447 20.452H16.89v-5.569c0-1.327-.024-3.037-1.85-3.037-1.851 0-2.134 1.445-2.134 2.939v5.667H9.351V9h3.414v1.561h.046c.476-.899 1.637-1.85 3.37-1.85 3.602 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a1.98 1.98 0 1 1 0-3.96 1.98 1.98 0 0 1 0 3.96zM7.119 20.452H3.553V9h3.566v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.226.792 24 1.771 24h20.451C23.2 24 24 23.226 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                        </svg>
-                    </a>
-
-                    <!-- GitHub icon -->
-                    <a href="https://github.com/janwikumari508"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-icon"
-                       aria-label="Janwi on GitHub">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
-                        </svg>
-                    </a>
-
-                    <!-- Instagram icon -->
-                    <a href="https://www.instagram.com/_janwi_kumari_/"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-icon"
-                       aria-label="Janwi on Instagram">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/>
-                        </svg>
-                    </a>
-
+                <div class="feature-item">
+                    <div class="feature-icon-box">📁</div>
+                    <h3>High-Capacity Document Vault</h3>
+                    <p>Powered by browser IndexedDB, enabling safe offline storage of syllabi, lecture slides, and research PDFs without 5MB storage crashes.</p>
                 </div>
 
+                <div class="feature-item">
+                    <div class="feature-icon-box">🔄</div>
+                    <h3>Seamless Workspace Switching</h3>
+                    <p>Move fluidly between your personal study list and team project deliverables directly from your profile without re-authenticating.</p>
+                </div>
             </div>
-
         </div>
-
     </section>
 
+    <!-- Creators / Team Section -->
+    <section id="team" class="home-team-section">
+        <h2>Created by Students, For Students</h2>
+        <p>Memora was conceived to address fragmented academic workflows and high cognitive load.</p>
 
+        <div class="team-cards">
+            <!-- Ayush -->
+            <div class="team-card">
+                <div class="team-info">
+                    <div class="team-name">Ayush</div>
+                    <div class="team-role">Co-Founder & Developer</div>
+                </div>
+                <div class="team-social-links">
+                    <a href="https://github.com/kumarayush23658-source" target="_blank" rel="noopener" aria-label="GitHub">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    </a>
+                    <a href="https://www.linkedin.com/in/ayush-kumar-5b80523a5/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                    </a>
+                </div>
+            </div>
 
-    <!-- ========== FOOTER ========== -->
+            <!-- Janwi -->
+            <div class="team-card">
+                <div class="team-info">
+                    <div class="team-name">Janwi</div>
+                    <div class="team-role">Co-Founder & Developer</div>
+                </div>
+                <div class="team-social-links">
+                    <a href="https://github.com/janwikumari508" target="_blank" rel="noopener" aria-label="GitHub">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    </a>
+                    <a href="https://www.linkedin.com/in/janwi-kumari/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
     <footer class="home-footer">
-        <p>© 2024 Memora. All rights reserved.</p>
+        <p>© 2026 Memora. Engineered for academic clarity and focused collaboration.</p>
     </footer>
 
-
-    <!-- Using the ONE existing JS file -->
-    <script src="script.js"></script>
-
+    <script src="js/app.js"></script>
+    <script>
+        document.querySelectorAll("[data-launch-workspace]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const ws = btn.dataset.launchWorkspace;
+                Memora.Workspace.setTargetWorkspace(ws);
+                window.location.href = `login.html?workspace=${ws}`;
+            });
+        });
+    </script>
 </body>
-
 </html>

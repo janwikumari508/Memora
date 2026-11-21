@@ -295,48 +295,62 @@ Development Tools
 
 📂 Project Structure
 
-The frontend is organized into separate HTML, CSS, and JavaScript files.
+Memora is organized into a clean, modular SaaS architecture separating the application shell, styling tokens, shared logic, and workspace-specific modules:
 
-The following structure represents the known application files; additional configuration or asset directories may exist in the repository.
-
+```text
 Memora/
 │
-├── index.html
-├── home.html
-├── loading.html
-├── login.html
+├── index.html                 # Main entry redirect to loading
+├── loading.html               # Botanical splash screen & preload controller
+├── home.html                  # Landing page with Personal & Collaborative workspace selection
+├── login.html                 # Unified Auth with workspace-aware routing & signup
 │
-├── dashboard.html
-├── task.html
-├── calendar.html
-├── progress.html
-├── profile.html
+├── css/
+│   ├── global.css             # Botanical-modern design tokens, typography, sidebar, modals, toast
+│   ├── personal.css           # Personal workspace styles (Dashboard, Calendar, Tasks, Progress, Vault, Profile)
+│   └── collaborative.css      # Collaborative workspace styles (Team overview, Projects, Meetings, Resources)
 │
-├── style.css
+├── js/
+│   ├── app.js                 # Centralized core: Theme, Auth state, Workspace state, Tasks, Toast, Modals, Leaves
+│   ├── personal.js            # Personal controller: Task CRUD, Calendar engine, Progress math, IndexedDB Vault
+│   └── collaborative.js       # Collaborative controller: Projects, Team tasks, Meetings, Shared resources
 │
-├── script.js
-├── task-system.js
+├── personal/
+│   ├── dashboard.html         # Personal Dashboard (real metrics, exam countdown, today's plan)
+│   ├── calendar.html          # Revision Calendar (monthly navigation, day inspector)
+│   ├── tasks.html             # Academic Task Management suite (search, sort, filter pills)
+│   ├── progress.html          # Study Analytics & weekly completion trends
+│   ├── vault.html             # Document Vault (IndexedDB drag-and-drop file storage)
+│   └── profile.html           # Personal Profile with seamless "Switch to Collaborative" option
 │
-└── README.md
+├── collaborative/
+│   ├── dashboard.html         # Collaborative Dashboard (team overview, projects, meetings, shared tasks)
+│   └── profile.html           # Collaborative Profile with seamless "Switch to Personal" option
+│
+├── assets/
+│   ├── icons/                 # UI SVG icons & botanical assets
+│   ├── images/                # Visual graphics & patterns
+│   └── fonts/                 # Web typography declarations
+│
+└── README.md                  # Project documentation
+```
 
 File Descriptions
 
-File	Responsibility
-index.html	Main entry page, depending on the current application routing.
-home.html	Home page and application introduction.
-loading.html	Loading or transition interface.
-login.html	Login interface.
-dashboard.html	Main productivity dashboard.
-task.html	Task management interface.
-calendar.html	Calendar interface.
-progress.html	Progress-related interface.
-profile.html	User profile interface.
-style.css	Shared visual styling.
-script.js	General frontend interactions.
-task-system.js	Task-related JavaScript functionality.
-README.md	Project documentation.
-
-The exact responsibilities of individual files and their connections should be verified against the current source code.
+| File / Directory | Responsibility |
+| :--- | :--- |
+| `index.html` | Entry router directing new sessions to `loading.html`. |
+| `loading.html` | Botanical splash screen with gentle pulse and progress bar. |
+| `home.html` | Product landing page offering direct entry into Personal or Collaborative workspaces. |
+| `login.html` | Accessible dual-tabbed authentication interface routing directly to the selected workspace. |
+| `css/global.css` | Design tokens, typography, dark mode, sidebar, global modals, toast notifications. |
+| `css/personal.css` | Primary stylesheet for all Personal Workspace views. |
+| `css/collaborative.css` | Primary stylesheet for Collaborative Workspace views. |
+| `js/app.js` | Shared core application engine: ThemeManager, AuthManager, WorkspaceManager, TaskStorage, Toast, Modals. |
+| `js/personal.js` | Personal workspace controller: live stats calculations, revision calendar, tasks manager, IndexedDB Document Vault. |
+| `js/collaborative.js` | Collaborative controller: project milestones, team tasks, meeting room with agendas & notes, activity feed. |
+| `personal/` | Dedicated individual productivity cockpit views (Dashboard, Calendar, Tasks, Progress, Vault, Profile). |
+| `collaborative/` | Team workspace views (Dashboard with team stats, meetings, projects; Profile with workspace switcher). |
 
 ⸻
 

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Profile — Memora</title>
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/collaborative.css">
+    <link rel="stylesheet" href="../css/personal.css">
+</head>
+<body>
+    <canvas id="leafCanvas"></canvas>
+
+    <div class="dashboard-shell" id="collabProfileView">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="dashboard.html" class="logo-wrapper">
+                    <div class="logo-leaf-icon" style="background: linear-gradient(135deg, var(--primary), var(--sage));">👥</div>
+                    <div class="logo-text">
+                        <h2>MEM<span>ORA</span></h2>
+                        <span class="logo-subtitle">Collaborative Suite</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="workspace-tag collab">
+                <span>👥</span>
+                <span>Collaborative Workspace</span>
+            </div>
+
+            <nav class="navigation">
+                <div class="nav-label">Team Modules</div>
+                <a href="dashboard.html" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>Team Overview</span>
+                </a>
+                <a href="dashboard.html#projectsSection" class="nav-item">
+                    <span class="nav-icon">📁</span>
+                    <span>Projects & Milestones</span>
+                </a>
+                <a href="dashboard.html#sharedTasksSection" class="nav-item">
+                    <span class="nav-icon">✓</span>
+                    <span>Shared Deliverables</span>
+                </a>
+                <a href="dashboard.html#meetingsSection" class="nav-item">
+                    <span class="nav-icon">🗓️</span>
+                    <span>Meeting Room</span>
+                </a>
+
+                <div class="nav-label">Settings</div>
+                <a href="profile.html" class="nav-item active">
+                    <span class="nav-icon">👤</span>
+                    <span>Team Profile</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="theme-switch">
+                    <div class="theme-switch-content">
+                        <span id="themeIcon">🌙</span>
+                        <span id="themeText">Dark Mode</span>
+                    </div>
+                    <button id="themeToggle" class="theme-toggle-btn" type="button" aria-label="Toggle theme">
+                        <span class="toggle-circle"></span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN VIEWPORT -->
+        <main class="main-viewport">
+            <header class="topbar">
+                <div class="topbar-info">
+                    <h1>Team Profile & Membership</h1>
+                    <p>Manage team credentials and switch seamlessly between environments.</p>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" class="btn-primary" data-create-task>
+                        <span>+</span>
+                        <span>Create Task</span>
+                    </button>
+
+                    <button type="button" class="global-profile-button" data-profile-button aria-label="Open profile menu">
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div class="profile-container">
+                    <!-- PROMINENT WORKSPACE SWITCHER BANNER -->
+                    <section class="workspace-switcher-card">
+                        <div class="ws-switcher-info">
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                                <span style="font-size:0.75rem; font-weight:700; color:var(--sage); text-transform:uppercase; letter-spacing:0.08em;">ACTIVE ENVIRONMENT</span>
+                                <span style="padding:2px 8px; border-radius:var(--radius-full); background:var(--primary-light); color:var(--primary); font-size:0.72rem; font-weight:700;">Collaborative</span>
+                            </div>
+                            <h3>Switch to Personal Workspace</h3>
+                            <p>Transition directly to your individual study schedule, revision calendar, and private document vault without logging in again.</p>
+                        </div>
+                        <button type="button" class="btn-sage" id="collabSwitchToPersonalBtn" style="white-space:nowrap; padding:12px 20px;">
+                            Switch to Personal Workspace →
+                        </button>
+                    </section>
+
+                    <!-- Team Member Credentials Card -->
+                    <section class="profile-card">
+                        <div class="profile-card-header">
+                            <div class="profile-avatar-large" id="collabProfAvatar" style="background: linear-gradient(135deg, var(--primary), var(--sage));">JK</div>
+                            <div>
+                                <h2 style="font-size:1.5rem; font-weight:700;" id="collabProfName">Janwi Kumari</h2>
+                                <p style="color:var(--text-muted); font-size:0.9rem;" id="collabProfEmail">janwi@student.edu</p>
+                            </div>
+                        </div>
+
+                        <div class="profile-details-grid">
+                            <div class="profile-detail-field">
+                                <label>Assigned Team Project</label>
+                                <strong id="collabProfTeam">Computer Science · Project Alpha</strong>
+                            </div>
+
+                            <div class="profile-detail-field">
+                                <label>Team Role & Permissions</label>
+                                <strong id="collabProfRole">Lead Student Researcher</strong>
+                            </div>
+
+                            <div class="profile-detail-field">
+                                <label>Institution / University</label>
+                                <strong id="collabProfInstitution">Institute of Technology</strong>
+                            </div>
+
+                            <div class="profile-detail-field">
+                                <label>Workspace State</label>
+                                <strong>Synchronized Team Mode</strong>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; align-items:center; padding-top:20px; border-top:1px solid var(--border-subtle);">
+                            <button type="button" class="btn-outline" id="collabLogoutBtn" style="color:#D32F2F; border-color:#FFCDD2;">
+                                ↪ Sign Out
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script src="../js/collaborative.js"></script>
+</body>
+</html>
