@@ -1,40 +1,122 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memora</title>
-    <link rel="stylesheet" href="style.css">
-    <script>
-        if (localStorage.getItem("theme") === "dark") {
-            document.documentElement.classList.add("dark-mode");
+    <title>Memora — Cultivating Focus</title>
+    <link rel="stylesheet" href="css/global.css">
+    <style>
+        .loading-screen {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-canvas);
+            position: relative;
+            z-index: 10;
         }
-    </script>
+
+        .loading-card {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 48px;
+            border-radius: var(--radius-xl);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-lg);
+            max-width: 420px;
+            width: 90%;
+        }
+
+        .loading-emblem {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-xl);
+            background: linear-gradient(135deg, var(--sage), var(--primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #FFFFFF;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            animation: emblemPulse 2.4s ease-in-out infinite;
+        }
+
+        @keyframes emblemPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 16px rgba(78, 110, 88, 0.2); }
+            50% { transform: scale(1.06); box-shadow: 0 8px 24px rgba(110, 83, 140, 0.35); }
+        }
+
+        .loading-title {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .loading-title span {
+            color: var(--primary);
+        }
+
+        .loading-tagline {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+
+        .loading-bar-track {
+            width: 180px;
+            height: 4px;
+            background: var(--border-subtle);
+            border-radius: var(--radius-full);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loading-bar-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--sage), var(--primary));
+            border-radius: var(--radius-full);
+            animation: loadingProgress 1.6s ease-in-out forwards;
+        }
+
+        @keyframes loadingProgress {
+            0% { transform: translateX(-100%); }
+            60% { transform: translateX(-20%); }
+            100% { transform: translateX(0%); }
+        }
+    </style>
 </head>
+<body>
+    <canvas id="leafCanvas"></canvas>
 
-<body class="loading-page-body" id="loading-page">
-
-    <div class="loading-container">
-
-  
-        <h1>MEM<span>ORA</span></h1>
-
-        <!-- Tagline -->
-        <p>Your Personal Study Companion</p>
-
-        <!-- Three bouncing dots animation -->
-        <div class="loading-dots">
-            <span></span>
-            <span></span>
-            <span></span>
+    <main class="loading-screen">
+        <div class="loading-card">
+            <div class="loading-emblem">🌿</div>
+            <h1 class="loading-title">MEM<span>ORA</span></h1>
+            <p class="loading-tagline">Cultivating focus, clarity, and collaborative study.</p>
+            <div class="loading-bar-track">
+                <div class="loading-bar-fill"></div>
+            </div>
         </div>
+    </main>
 
-    </div>
-
-    <!-- Using the ONE existing JS file -->
-    <script src="script.js"></script>
-
+    <script src="js/app.js"></script>
+    <script>
+        setTimeout(function () {
+            window.location.href = "home.html";
+        }, 1600);
+    </script>
 </body>
-
 </html>

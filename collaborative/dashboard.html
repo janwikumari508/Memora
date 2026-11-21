@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collaborative Workspace — Memora</title>
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/collaborative.css">
+</head>
+<body>
+    <canvas id="leafCanvas"></canvas>
+
+    <div class="dashboard-shell" id="collabDashboardView">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="dashboard.html" class="logo-wrapper">
+                    <div class="logo-leaf-icon" style="background: linear-gradient(135deg, var(--primary), var(--sage));">👥</div>
+                    <div class="logo-text">
+                        <h2>MEM<span>ORA</span></h2>
+                        <span class="logo-subtitle">Collaborative Suite</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="workspace-tag collab">
+                <span>👥</span>
+                <span>Collaborative Workspace</span>
+            </div>
+
+            <nav class="navigation">
+                <div class="nav-label">Team Modules</div>
+                <a href="dashboard.html" class="nav-item active">
+                    <span class="nav-icon">📊</span>
+                    <span>Team Overview</span>
+                </a>
+                <a href="#projectsSection" class="nav-item">
+                    <span class="nav-icon">📁</span>
+                    <span>Projects & Milestones</span>
+                </a>
+                <a href="#sharedTasksSection" class="nav-item">
+                    <span class="nav-icon">✓</span>
+                    <span>Shared Deliverables</span>
+                </a>
+                <a href="#meetingsSection" class="nav-item">
+                    <span class="nav-icon">🗓️</span>
+                    <span>Meeting Room</span>
+                </a>
+
+                <div class="nav-label">Settings</div>
+                <a href="profile.html" class="nav-item">
+                    <span class="nav-icon">👤</span>
+                    <span>Team Profile</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="theme-switch">
+                    <div class="theme-switch-content">
+                        <span id="themeIcon">🌙</span>
+                        <span id="themeText">Dark Mode</span>
+                    </div>
+                    <button id="themeToggle" class="theme-toggle-btn" type="button" aria-label="Toggle theme">
+                        <span class="toggle-circle"></span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN VIEWPORT -->
+        <main class="main-viewport">
+            <header class="topbar">
+                <div class="topbar-info">
+                    <h1>Collaborative Workspace</h1>
+                    <p>Coordinate project milestones, shared deliverables, and synchronized team meetings.</p>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" class="btn-primary" data-create-task>
+                        <span>+</span>
+                        <span>Create Task</span>
+                    </button>
+
+                    <button type="button" class="global-profile-button" data-profile-button aria-label="Open profile menu">
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Team Hero Banner -->
+                <section class="team-hero-banner">
+                    <div class="team-hero-info">
+                        <h2 id="collabTeamName">Computer Science · Project Alpha</h2>
+                        <p id="collabTeamDesc">Autonomous Campus Study Planner & Collaboration Suite · Institute of Technology</p>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:16px;">
+                        <div class="team-members-avatars" id="collabTeamAvatars">
+                            <!-- Populated dynamically by collaborative.js -->
+                        </div>
+                        <button type="button" class="btn-primary" id="collabScheduleMeetingBtn" style="padding:8px 14px; font-size:0.82rem;">
+                            🗓️ Schedule Meeting
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Team Metrics Strip -->
+                <section class="stats-row" style="margin-bottom: 28px;">
+                    <div class="stat-metric-card">
+                        <div class="stat-metric-icon icon-topics">🚀</div>
+                        <div class="stat-metric-info">
+                            <h3 id="metricCollabProjects">0</h3>
+                            <p>Active Projects</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-metric-card">
+                        <div class="stat-metric-icon icon-completed">✓</div>
+                        <div class="stat-metric-info">
+                            <h3 id="metricCollabTasks">0/0</h3>
+                            <p>Tasks Completed</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-metric-card">
+                        <div class="stat-metric-icon icon-time">🗓️</div>
+                        <div class="stat-metric-info">
+                            <h3 id="metricCollabMeetings">0</h3>
+                            <p>Group Meetings</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-metric-card">
+                        <div class="stat-metric-icon icon-streak">📁</div>
+                        <div class="stat-metric-info">
+                            <h3 id="metricCollabResources">0</h3>
+                            <p>Shared Resources</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2-Column Collaborative Grid -->
+                <div class="collab-main-grid">
+                    <!-- Left Column: Projects & Shared Tasks -->
+                    <div class="collab-left-column">
+                        <!-- Project & Milestone Management -->
+                        <section class="content-box" id="projectsSection">
+                            <div class="content-box-header">
+                                <div>
+                                    <h2>Project Milestones</h2>
+                                    <p>Track team progress toward semester deliverables</p>
+                                </div>
+                                <button type="button" class="btn-outline" id="collabAddProjectBtn" style="padding:6px 12px; font-size:0.82rem;">
+                                    + New Milestone
+                                </button>
+                            </div>
+                            <div class="projects-grid" id="collabProjectsGrid">
+                                <!-- Populated dynamically by collaborative.js -->
+                            </div>
+                        </section>
+
+                        <!-- Shared Tasks Board -->
+                        <section class="content-box" id="sharedTasksSection">
+                            <div class="content-box-header">
+                                <div>
+                                    <h2>Shared Team Tasks</h2>
+                                    <p>Group deliverables with collaborative tags</p>
+                                </div>
+                                <button type="button" class="view-link" data-create-task>+ Add Shared Task</button>
+                            </div>
+                            <div class="tasks-list-container" id="collabSharedTasksList">
+                                <!-- Populated dynamically by collaborative.js -->
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Right Column: Meeting Room, Compact Team Calendar, Resources & Activity -->
+                    <div class="collab-right-column">
+                        <!-- Meeting Room Hub -->
+                        <section class="content-box" id="meetingsSection">
+                            <div class="content-box-header">
+                                <div>
+                                    <h2>Virtual Meeting Room</h2>
+                                    <p>Upcoming agendas and discussion minutes</p>
+                                </div>
+                            </div>
+                            <div id="collabMeetingsList">
+                                <!-- Populated dynamically by collaborative.js -->
+                            </div>
+                        </section>
+
+                        <!-- Compact Team Calendar Strip -->
+                        <section class="content-box">
+                            <div class="content-box-header">
+                                <div>
+                                    <h2>Team Schedule</h2>
+                                    <p>Upcoming 7-day deadlines & syncs</p>
+                                </div>
+                            </div>
+                            <div class="mini-calendar-strip" id="collabTeamCalendarStrip" style="grid-template-columns: repeat(7, 1fr);">
+                                <!-- Populated dynamically by collaborative.js -->
+                            </div>
+                        </section>
+
+                        <!-- Shared Project Resources -->
+                        <section class="content-box">
+                            <div class="content-box-header">
+                                <div>
+                                    <h2>Shared Documents & Assets</h2>
+                                    <p>Team architecture blueprints & specifications</p>
+                                </div>
+                            </div>
+                            <div id="collabResourcesList">
+                                <!-- Populated dynamically by collaborative.js -->
+                            </div>
+                        </section>
+
+                        <!-- Real-time Activity Feed -->
+                        <section class="content-box">
+                            <div class="content-box-header">
+                                <div>
+                                    <h2>Team Activity Feed</h2>
+                                    <p>Recent milestones, updates, and deliverables</p>
+                                </div>
+                            </div>
+                            <div class="activity-feed-list" id="collabActivityList">
+                                <!-- Populated dynamically by collaborative.js -->
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/app.js"></script>
+    <script src="../js/collaborative.js"></script>
+</body>
+</html>

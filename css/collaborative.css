@@ -1,0 +1,263 @@
+/* =========================================================
+   MEMORA — COLLABORATIVE WORKSPACE STYLESHEET (collaborative.css)
+   Styles for Team Dashboard, Project & Member Management,
+   Meeting Room, Shared Tasks, Shared Resources, and Profile.
+   ========================================================= */
+
+/* Team Hero Banner */
+.team-hero-banner {
+    background: linear-gradient(135deg, var(--bg-surface), var(--primary-light));
+    border: 1px solid var(--primary-subtle);
+    border-radius: var(--radius-xl);
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 24px;
+}
+
+.team-hero-info h2 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.team-hero-info p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.team-members-avatars {
+    display: flex;
+    align-items: center;
+}
+
+.team-member-chip {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--sage));
+    color: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--bg-surface);
+    margin-left: -8px;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-fast);
+}
+
+.team-member-chip:first-child {
+    margin-left: 0;
+}
+
+.team-member-chip:hover {
+    transform: translateY(-2px) scale(1.08);
+    z-index: 5;
+}
+
+/* 2-Column Main Workspace Grid */
+.collab-main-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr;
+    gap: 28px;
+}
+
+.collab-left-column,
+.collab-right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Projects Cards Grid */
+.projects-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.project-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all var(--transition-fast);
+}
+
+.project-card:hover {
+    border-color: var(--border-medium);
+    box-shadow: var(--shadow-md);
+}
+
+.project-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.project-card-header h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.project-status-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    text-transform: uppercase;
+}
+
+.status-active { background: var(--sage-light); color: var(--sage); }
+.status-review { background: var(--primary-light); color: var(--primary); }
+
+.project-card p {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    line-height: 1.45;
+}
+
+.project-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.project-progress-track {
+    height: 6px;
+    background: var(--border-subtle);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.project-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--sage));
+    border-radius: var(--radius-full);
+}
+
+/* Meeting Room Hub */
+.meeting-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    transition: all var(--transition-fast);
+}
+
+.meeting-card:hover {
+    border-color: var(--border-medium);
+    box-shadow: var(--shadow-sm);
+}
+
+.meeting-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.meeting-header h4 {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.meeting-datetime {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+}
+
+.meeting-agenda {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border-strong);
+}
+
+.meeting-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* Activity Feed */
+.activity-feed-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.activity-feed-item {
+    display: flex;
+    gap: 12px;
+    font-size: 0.85rem;
+}
+
+.activity-feed-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-inset);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.activity-feed-text {
+    flex-grow: 1;
+}
+
+.activity-feed-text strong {
+    color: var(--text-primary);
+}
+
+.activity-feed-time {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .collab-main-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 680px) {
+    .projects-grid {
+        grid-template-columns: 1fr;
+    }
+    .team-hero-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+}

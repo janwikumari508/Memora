@@ -1,171 +1,490 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memora - Login</title>
-
-    <!-- Using the ONE existing CSS file -->
-    <link rel="stylesheet" href="style.css">
-
-    <!-- Prevent dark-mode flash on page load -->
-    <script>
-        if (localStorage.getItem("theme") === "dark") {
-            document.documentElement.classList.add("dark-mode");
-        }
-    </script>
-
-    <!-- Inline styles only for the login form layout, no new CSS file -->
+    <title>Memora — Account Access</title>
+    <link rel="stylesheet" href="css/global.css">
+    <!-- Google Identity Services Library -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
-        .login-page-body {
+        .auth-container {
+            min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 100vh;
-            background: var(--background);
+            padding: 24px;
+            position: relative;
+            z-index: 10;
         }
 
-        .login-box {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 40px 36px;
+        .auth-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-xl);
+            padding: 40px;
             width: 100%;
-            max-width: 380px;
+            max-width: 440px;
+            box-shadow: var(--shadow-xl);
+            position: relative;
         }
 
-        .login-box h1 {
-            font-size: 1.8rem;
+        .auth-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .auth-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            text-decoration: none;
+        }
+
+        .auth-header h1 {
+            font-size: 1.6rem;
             font-weight: 700;
-            color: var(--text);
-            margin-bottom: 4px;
+            color: var(--text-primary);
+            margin-bottom: 6px;
         }
 
-        .login-box h1 span {
+        .auth-header p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        /* Target Workspace Pill */
+        .workspace-target-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            font-size: 0.82rem;
+        }
+
+        .target-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .target-indicator .ws-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--sage);
+        }
+
+        .target-indicator.collab .ws-dot {
+            background: var(--primary);
+        }
+
+        .target-switch-btn {
             color: var(--primary);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+            background: none;
+            border: none;
         }
 
-        .login-box .login-subtitle {
-            color: var(--muted);
-            font-size: 0.9rem;
-            margin-bottom: 28px;
-        }
-
-        .login-field {
+        /* Google Sign-in Section */
+        .google-auth-wrapper {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            align-items: center;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .google-btn-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 20px 0;
+            width: 100%;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .auth-divider span {
+            padding: 0 10px;
+        }
+
+        /* Tabs */
+        .auth-tabs {
+            display: flex;
+            background: var(--bg-inset);
+            padding: 4px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 9px;
+            text-align: center;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: var(--radius-sm);
+            transition: all var(--transition-fast);
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .auth-tab.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .auth-form {
+            display: none;
+            flex-direction: column;
+        }
+
+        .auth-form.active {
+            display: flex;
+        }
+
+        .form-helper {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .auth-submit-btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 0.95rem;
+            margin-top: 12px;
+        }
+
+        .auth-error-banner {
+            display: none;
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FCA5A5;
+            font-size: 0.82rem;
             margin-bottom: 16px;
         }
 
-        .login-field label {
-            font-size: 0.85rem;
-            color: var(--text);
-            font-weight: 500;
+        .dark-mode .auth-error-banner {
+            background: rgba(220, 38, 38, 0.2);
+            color: #F87171;
+            border-color: rgba(220, 38, 38, 0.4);
         }
 
-        .login-field input {
-            padding: 10px 14px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--input);
-            color: var(--text);
-            font-size: 0.95rem;
-            outline: none;
-        }
-
-        .login-field input:focus {
-            border-color: var(--primary);
-        }
-
-        .login-submit {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            background: var(--primary);
-            color: #fff;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            margin-top: 8px;
-        }
-
-        .login-submit:hover {
-            background: var(--primary-dark);
-        }
-
-        .login-switch {
+        .auth-footer {
+            margin-top: 24px;
             text-align: center;
-            margin-top: 18px;
-            font-size: 0.88rem;
-            color: var(--muted);
+            font-size: 0.82rem;
+            color: var(--text-muted);
         }
 
-        .login-switch a {
+        .auth-footer a {
             color: var(--primary);
             font-weight: 600;
-            text-decoration: none;
         }
     </style>
 </head>
+<body>
+    <canvas id="leafCanvas"></canvas>
 
-<body class="login-page-body">
-
-    <div class="login-box">
-
-        <!-- Logo -->
-        <h1>MEM<span>ORA</span></h1>
-        <p class="login-subtitle">Sign in to your account</p>
-
-        <!-- Login form -->
-        <form id="loginForm">
-
-            <div class="login-field">
-                <label for="loginEmail">Email</label>
-                <input type="email" id="loginEmail" placeholder="you@example.com" required>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <a href="home.html" class="auth-logo">
+                    <div class="logo-leaf-icon">🌿</div>
+                    <div class="logo-text">
+                        <h2>MEM<span>ORA</span></h2>
+                    </div>
+                </a>
+                <h1 id="authGreeting">Welcome Back</h1>
+                <p>Sign in to access your synchronized workspace</p>
             </div>
 
-            <div class="login-field">
-                <label for="loginPassword">Password</label>
-                <input type="password" id="loginPassword" placeholder="••••••••" required>
+            <!-- Workspace Context Indicator -->
+            <div class="workspace-target-banner" id="workspaceBanner">
+                <div class="target-indicator" id="targetIndicator">
+                    <span class="ws-dot"></span>
+                    <span id="targetWorkspaceLabel">Destination: Personal Workspace</span>
+                </div>
+                <button type="button" class="target-switch-btn" id="toggleTargetWsBtn">Change</button>
             </div>
 
-            <button type="submit" class="login-submit">Log In</button>
+            <div id="authErrorBanner" class="auth-error-banner"></div>
 
-        </form>
+            <!-- Google Sign-In Button Container -->
+            <div class="google-auth-wrapper">
+                <div id="googleBtn" class="google-btn-container"></div>
+            </div>
 
-        <p class="login-switch">
-            Don't have an account? <a href="#" id="showSignup">Sign Up</a>
-        </p>
+            <div class="auth-divider">
+                <span>or continue with email</span>
+            </div>
 
+            <!-- Auth Mode Tabs -->
+            <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Sign In</button>
+                <button type="button" class="auth-tab" id="tabSignup" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <!-- Sign In Form -->
+            <form id="loginForm" class="auth-form active">
+                <div class="form-group">
+                    <label for="loginEmail">Academic or Personal Email</label>
+                    <input type="email" id="loginEmail" placeholder="you@university.edu" value="janwi@student.edu" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" value="memora123" required>
+                </div>
+
+                <button type="submit" class="btn-primary auth-submit-btn" id="loginSubmitBtn">
+                    Sign In to Dashboard →
+                </button>
+            </form>
+
+            <!-- Sign Up Form -->
+            <form id="signupForm" class="auth-form">
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input type="text" id="signupName" placeholder="e.g. Janwi Kumari" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupEmail">Email</label>
+                    <input type="email" id="signupEmail" placeholder="you@university.edu" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupCourse">Academic Course or Major</label>
+                    <input type="text" id="signupCourse" placeholder="e.g. B.Tech Computer Science" value="B.Tech Computer Science" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <input type="password" id="signupPassword" placeholder="Create a password" required>
+                    <span class="form-helper">At least 6 characters</span>
+                </div>
+
+                <button type="submit" class="btn-sage auth-submit-btn" id="signupSubmitBtn">
+                    Create Account & Enter →
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                <p><a href="home.html">← Return to Home Page</a></p>
+            </div>
+        </div>
     </div>
 
-
-    <!-- Using the ONE existing JS file -->
-    <script src="script.js"></script>
-
-    <!--
-        Simple login logic — kept as plain, easy-to-explain JavaScript.
-        When the form is submitted, save a flag to localStorage
-        and redirect to the dashboard (dashboard.html).
-    -->
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
     <script>
-        document.getElementById("loginForm").addEventListener("submit", function (event) {
+        const GOOGLE_CLIENT_ID = "882864306637-mcekngn74h3fe24grhc29il33i2e90dt.apps.googleusercontent.com";
 
-            // Stop the browser from refreshing the page
-            event.preventDefault();
+        function showError(msg) {
+            const errEl = document.getElementById("authErrorBanner");
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.style.display = "block";
+            }
+        }
 
-            // Save the login flag to localStorage
-            localStorage.setItem("memora_logged_in", "true");
+        function clearError() {
+            const errEl = document.getElementById("authErrorBanner");
+            if (errEl) {
+                errEl.textContent = "";
+                errEl.style.display = "none";
+            }
+        }
 
-            // Go to the dashboard
-            window.location.href = "dashboard.html";
+        // Handle Google OAuth Credential Response
+        async function handleGoogleCredentialResponse(response) {
+            clearError();
+            try {
+                if (!response.credential) {
+                    throw new Error("No credential returned by Google");
+                }
+                const result = await MemoraApi.Auth.googleLogin(response.credential);
+                if (result.success && result.user) {
+                    Memora.Auth.login(result.user, targetWs);
+                    // Safe background migration check
+                    Memora.Tasks.syncWithBackend().catch(err => console.log("Post-login sync:", err));
+                    routeToWorkspace();
+                } else {
+                    showError(result.message || "Google authentication failed");
+                }
+            } catch (err) {
+                showError("Google Sign-In Error: " + err.message);
+            }
+        }
 
+        // Initialize Google Identity Services
+        window.onload = function () {
+            if (window.google && google.accounts && google.accounts.id) {
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: handleGoogleCredentialResponse,
+                    auto_select: false
+                });
+
+                google.accounts.id.renderButton(
+                    document.getElementById("googleBtn"),
+                    {
+                        theme: document.documentElement.classList.contains("dark-mode") ? "filled_black" : "outline",
+                        size: "large",
+                        width: "360",
+                        shape: "rectangular",
+                        text: "continue_with"
+                    }
+                );
+            }
+        };
+
+        let targetWs = "personal";
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            targetWs = urlParams.get("workspace") || Memora.Workspace.getTargetWorkspace() || "personal";
+            targetWs = targetWs.toLowerCase() === "collaborative" ? "collaborative" : "personal";
+
+            function updateWorkspaceUI() {
+                const indicator = document.getElementById("targetIndicator");
+                const label = document.getElementById("targetWorkspaceLabel");
+                if (targetWs === "collaborative") {
+                    indicator.className = "target-indicator collab";
+                    label.textContent = "Destination: Collaborative Workspace";
+                    document.getElementById("loginSubmitBtn").className = "btn-primary auth-submit-btn";
+                } else {
+                    indicator.className = "target-indicator";
+                    label.textContent = "Destination: Personal Workspace";
+                    document.getElementById("loginSubmitBtn").className = "btn-sage auth-submit-btn";
+                }
+            }
+
+            updateWorkspaceUI();
+
+            document.getElementById("toggleTargetWsBtn").addEventListener("click", function () {
+                targetWs = targetWs === "personal" ? "collaborative" : "personal";
+                Memora.Workspace.setTargetWorkspace(targetWs);
+                updateWorkspaceUI();
+            });
+
+            const tabLogin = document.getElementById("tabLogin");
+            const tabSignup = document.getElementById("tabSignup");
+            const loginForm = document.getElementById("loginForm");
+            const signupForm = document.getElementById("signupForm");
+            const authGreeting = document.getElementById("authGreeting");
+
+            tabLogin.addEventListener("click", function () {
+                clearError();
+                tabLogin.classList.add("active");
+                tabSignup.classList.remove("active");
+                loginForm.classList.add("active");
+                signupForm.classList.remove("active");
+                authGreeting.textContent = "Welcome Back";
+            });
+
+            tabSignup.addEventListener("click", function () {
+                clearError();
+                tabSignup.classList.add("active");
+                tabLogin.classList.remove("active");
+                signupForm.classList.add("active");
+                loginForm.classList.remove("active");
+                authGreeting.textContent = "Create Account";
+            });
+
+            window.routeToWorkspace = function () {
+                Memora.Workspace.setActiveWorkspace(targetWs);
+                if (targetWs === "collaborative") {
+                    window.location.href = "collaborative/dashboard.html";
+                } else {
+                    window.location.href = "personal/dashboard.html";
+                }
+            };
+
+            // Email/Password Login submission
+            loginForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                clearError();
+                const email = document.getElementById("loginEmail").value.trim();
+                const password = document.getElementById("loginPassword").value;
+                const submitBtn = document.getElementById("loginSubmitBtn");
+
+                try {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "Signing In...";
+                    const result = await MemoraApi.Auth.login(email, password);
+                    if (result.success && result.user) {
+                        Memora.Auth.login(result.user, targetWs);
+                        await Memora.Tasks.syncWithBackend().catch(e => console.log(e));
+                        routeToWorkspace();
+                    }
+                } catch (err) {
+                    showError(err.message || "Failed to sign in. Please check credentials.");
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Sign In to Dashboard →";
+                }
+            });
+
+            // Signup submission
+            signupForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                clearError();
+                const name = document.getElementById("signupName").value.trim();
+                const email = document.getElementById("signupEmail").value.trim();
+                const course = document.getElementById("signupCourse").value.trim();
+                const password = document.getElementById("signupPassword").value;
+                const submitBtn = document.getElementById("signupSubmitBtn");
+
+                try {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "Creating Account...";
+                    const result = await MemoraApi.Auth.register(name, email, password, course);
+                    if (result.success && result.user) {
+                        Memora.Auth.login(result.user, targetWs);
+                        await Memora.Tasks.syncWithBackend().catch(e => console.log(e));
+                        routeToWorkspace();
+                    }
+                } catch (err) {
+                    showError(err.message || "Failed to create account.");
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Create Account & Enter →";
+                }
+            });
         });
     </script>
-
 </body>
-
 </html>
