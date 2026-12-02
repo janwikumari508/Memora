@@ -1,4 +1,5 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -69,15 +70,22 @@ const mongoHelp = (error, uri) => {
 };
 
 // CORS configuration
-const allowedOrigins = [
-  "http://localhost:5500",
-  "http://127.0.0.1:5500",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-  "http://localhost:8000",
-  "http://127.0.0.1:8000",
-  process.env.CLIENT_URL
-].filter(Boolean);
+const envOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set([
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    ...envOrigins
+  ])
+);
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -97,7 +105,9 @@ app.use(
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Origin is not allowed by CORS"));
+      const corsErr = new Error("Origin is not allowed by CORS");
+      corsErr.status = 403;
+      return callback(corsErr);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -140,8 +150,11 @@ app.use((req, res, next) => {
 
 // Centralized Error Handling Middleware
 app.use((err, req, res, next) => {
-  console.error("Centralized Error:", err);
-  const status = err.status || 500;
+  console.error("Centralized Error:", err.message);
+  let status = err.status || 500;
+  if (err.name === "CastError" || err.name === "ValidationError") {
+    status = 400;
+  }
   res.status(status).json({
     success: false,
     message: err.message || "Internal server error occurred.",

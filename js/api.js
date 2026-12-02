@@ -1,16 +1,25 @@
 /* =========================================================
    MEMORA — API CLIENT & BACKEND CONNECTOR (api.js)
    Centralized network layer for Auth, Tasks, Workspaces,
-   Events, Calendar, Notifications, and Migration.
+   Events, Calendar, Notifications, Users, and Migration.
    ========================================================= */
 
 (function (window) {
     "use strict";
 
-    const API_BASE = "http://localhost:5001/api";
+    const DEFAULT_LOCAL_HOST =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+            ? `http://${window.location.hostname}:5001/api`
+            : "/api";
+
+    const API_BASE = window.MEMORA_API_BASE || DEFAULT_LOCAL_HOST;
     const TOKEN_KEY = "memora_jwt_token";
 
     const Api = {
+        getBaseUrl() {
+            return API_BASE;
+        },
+
         getToken() {
             return localStorage.getItem(TOKEN_KEY);
         },
@@ -48,14 +57,24 @@
                 const data = await response.json().catch(() => ({}));
 
                 if (response.status === 401) {
-                    // Session expired or invalid
                     console.warn("API 401 Unauthorized:", data.message);
-                    this.clearToken();
-                    localStorage.removeItem("memora_logged_in");
+                    const isAuthEndpoint = endpoint.startsWith("/auth/login") || endpoint.startsWith("/auth/register") || endpoint.startsWith("/auth/google");
+                    if (!isAuthEndpoint) {
+                        this.clearToken();
+                        localStorage.removeItem("memora_logged_in");
+                        const inSubdir =
+                            window.location.pathname.includes("/personal/") ||
+                            window.location.pathname.includes("/collaborative/");
+                        if (inSubdir) {
+                            window.location.href = "../login.html?session=expired";
+                        }
+                    }
                 }
 
                 if (!response.ok) {
-                    throw new Error(data.message || `Request failed with status ${response.status}`);
+                    const err = new Error(data.message || `Request failed with status ${response.status}`);
+                    err.status = response.status;
+                    throw err;
                 }
 
                 return data;
@@ -67,6 +86,10 @@
 
         // Auth endpoints
         Auth: {
+            async getConfig() {
+                return Api.request("/auth/config");
+            },
+
             async googleLogin(credential) {
                 const data = await Api.request("/auth/google", {
                     method: "POST",
@@ -103,6 +126,14 @@
                     method: "PUT",
                     body: JSON.stringify(profileData)
                 });
+            }
+        },
+
+        // User endpoints
+        Users: {
+            async search(q) {
+                const query = new URLSearchParams({ q }).toString();
+                return Api.request(`/users/search?${query}`);
             }
         },
 
@@ -174,6 +205,32 @@
                 return Api.request(`/workspaces/${workspaceId}/projects`, {
                     method: "POST",
                     body: JSON.stringify(projectData)
+                });
+            },
+
+            async updateProject(workspaceId, projectId, updates) {
+                return Api.request(`/workspaces/${workspaceId}/projects/${projectId}`, {
+                    method: "PATCH",
+                    body: JSON.stringify(updates)
+                });
+            },
+
+            async deleteProject(workspaceId, projectId) {
+                return Api.request(`/workspaces/${workspaceId}/projects/${projectId}`, {
+                    method: "DELETE"
+                });
+            },
+
+            async addResource(workspaceId, resourceData) {
+                return Api.request(`/workspaces/${workspaceId}/resources`, {
+                    method: "POST",
+                    body: JSON.stringify(resourceData)
+                });
+            },
+
+            async deleteResource(workspaceId, resourceId) {
+                return Api.request(`/workspaces/${workspaceId}/resources/${resourceId}`, {
+                    method: "DELETE"
                 });
             }
         },

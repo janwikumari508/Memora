@@ -38,7 +38,8 @@ const workspaceSchema = new mongoose.Schema(
         title: { type: String, required: true },
         size: { type: String, default: "1.0 MB" },
         uploadedBy: { type: String, default: "" },
-        date: { type: String, default: "" }
+        date: { type: String, default: "" },
+        url: { type: String, default: "" }
       }
     ],
     activity: [

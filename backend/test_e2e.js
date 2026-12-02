@@ -232,7 +232,7 @@ async function runTests() {
   assert.strictEqual(sharedTaskData.success, true);
   console.log("  ✔ Collaborative task assigned to User 2");
 
-  // Verify User 2 cannot access User 1's private personal tasks
+  // Verify User 2 cannot access User 1's private personal tasks (PUT, PATCH toggle, DELETE)
   const user2AccessUser1Task = await fetch(`${BASE_URL}/tasks/${createdTaskId}`, {
     method: "PUT",
     headers: {
@@ -242,7 +242,24 @@ async function runTests() {
     body: JSON.stringify({ title: "Hacked Title" })
   });
   assert.strictEqual(user2AccessUser1Task.status, 403, "User 2 MUST be forbidden from modifying User 1's personal task");
-  console.log("  ✔ Security barrier confirmed: unauthorized personal task access blocked (HTTP 403)\n");
+
+  const user2ToggleUser1Task = await fetch(`${BASE_URL}/tasks/${createdTaskId}/toggle`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${user2Token}` }
+  });
+  assert.strictEqual(user2ToggleUser1Task.status, 403, "User 2 MUST be forbidden from toggling User 1's personal task");
+
+  // Unauthenticated request rejection
+  const unauthRes = await fetch(`${BASE_URL}/tasks`);
+  assert.strictEqual(unauthRes.status, 401, "Unauthenticated requests must return 401");
+
+  // Invalid ObjectId validation
+  const badIdRes = await fetch(`${BASE_URL}/tasks/not-a-valid-id`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${user1Token}` }
+  });
+  assert.strictEqual(badIdRes.status, 400, "Invalid ObjectId must return 400");
+  console.log("  ✔ Security barriers confirmed: unauthorized access blocked (401/403) and invalid IDs rejected (400)\n");
 
   // 9. Unified Calendar Aggregation
   console.log("▶ [Test 9] Unified Calendar API Aggregation");
@@ -293,7 +310,86 @@ async function runTests() {
   assert.strictEqual(reschedData.event.status, "rescheduled");
   console.log("  ✔ Meeting rescheduled and notification generated for attendees\n");
 
-  console.log("🎉 ALL 10 TEST SUITES PASSED FLAWLESSLY!");
+  // 11. Workspace Projects, Resources, Profile Persistence & Cleanup
+  console.log("▶ [Test 11] Workspace Projects, Resources, Profile & Delete");
+  const projRes = await fetch(`${BASE_URL}/workspaces/${workspaceId}/projects`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${user1Token}`
+    },
+    body: JSON.stringify({
+      name: "Test Milestone",
+      description: "Verify MongoDB persistence",
+      dueDate: "2026-11-01"
+    })
+  });
+  const projData = await projRes.json();
+  assert.strictEqual(projRes.status, 201);
+  const createdProj = projData.projects[projData.projects.length - 1];
+
+  const updProjRes = await fetch(`${BASE_URL}/workspaces/${workspaceId}/projects/${createdProj.id}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${user1Token}`
+    },
+    body: JSON.stringify({ progress: 50 })
+  });
+  assert.strictEqual(updProjRes.status, 200);
+
+  const resAddRes = await fetch(`${BASE_URL}/workspaces/${workspaceId}/resources`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${user1Token}`
+    },
+    body: JSON.stringify({ title: "Architecture Spec.pdf", size: "1.2 MB" })
+  });
+  const resAddData = await resAddRes.json();
+  assert.strictEqual(resAddRes.status, 201);
+  const createdResId = resAddData.resources[0].id;
+
+  const resDelRes = await fetch(`${BASE_URL}/workspaces/${workspaceId}/resources/${createdResId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${user1Token}` }
+  });
+  assert.strictEqual(resDelRes.status, 200);
+
+  const delProjRes = await fetch(`${BASE_URL}/workspaces/${workspaceId}/projects/${createdProj.id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${user1Token}` }
+  });
+  assert.strictEqual(delProjRes.status, 200);
+
+  // Profile update check
+  const profRes = await fetch(`${BASE_URL}/auth/profile`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${user1Token}`
+    },
+    body: JSON.stringify({ college: "MIT Test Campus", activeWorkspace: "collaborative" })
+  });
+  const profData = await profRes.json();
+  assert.strictEqual(profData.user.college, "MIT Test Campus");
+  assert.strictEqual(profData.user.activeWorkspace, "collaborative");
+
+  // Delete personal task & meeting
+  const delTaskRes = await fetch(`${BASE_URL}/tasks/${createdTaskId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${user1Token}` }
+  });
+  assert.strictEqual(delTaskRes.status, 200);
+
+  const delMtgRes = await fetch(`${BASE_URL}/events/${createdEventId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${user1Token}` }
+  });
+  assert.strictEqual(delMtgRes.status, 200);
+  console.log("  ✔ Projects, resources, profile persistence, and deletions verified\n");
+
+  console.log("🎉 ALL 11 TEST SUITES PASSED FLAWLESSLY!");
 }
 
 runTests().catch(err => {

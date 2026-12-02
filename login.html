@@ -260,12 +260,12 @@
             <form id="loginForm" class="auth-form active">
                 <div class="form-group">
                     <label for="loginEmail">Academic or Personal Email</label>
-                    <input type="email" id="loginEmail" placeholder="you@university.edu" value="janwi@student.edu" required>
+                    <input type="email" id="loginEmail" placeholder="you@university.edu" autocomplete="email" required>
                 </div>
 
                 <div class="form-group">
                     <label for="loginPassword">Password</label>
-                    <input type="password" id="loginPassword" placeholder="••••••••" value="memora123" required>
+                    <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
                 </div>
 
                 <button type="submit" class="btn-primary auth-submit-btn" id="loginSubmitBtn">
@@ -332,14 +332,13 @@
         async function handleGoogleCredentialResponse(response) {
             clearError();
             try {
-                if (!response.credential) {
+                if (!response || !response.credential) {
                     throw new Error("No credential returned by Google");
                 }
                 const result = await MemoraApi.Auth.googleLogin(response.credential);
                 if (result.success && result.user) {
                     Memora.Auth.login(result.user, targetWs);
-                    // Safe background migration check
-                    Memora.Tasks.syncWithBackend().catch(err => console.log("Post-login sync:", err));
+                    await Memora.Tasks.syncWithBackend().catch(err => console.warn("Post-login sync:", err));
                     routeToWorkspace();
                 } else {
                     showError(result.message || "Google authentication failed");
@@ -349,32 +348,55 @@
             }
         }
 
-        // Initialize Google Identity Services
-        window.onload = function () {
+        function initGoogleSignIn(retries = 10) {
+            if (window.location.protocol === "file:") {
+                showError("Google Sign-In requires an HTTP server (e.g. http://localhost:8000 or http://localhost:5500), not file://.");
+                return;
+            }
+
             if (window.google && google.accounts && google.accounts.id) {
                 google.accounts.id.initialize({
                     client_id: GOOGLE_CLIENT_ID,
                     callback: handleGoogleCredentialResponse,
-                    auto_select: false
+                    auto_select: false,
+                    error_callback: function (err) {
+                        const origin = window.location.origin;
+                        showError(
+                            `Google Sign-In error (${err?.type || "oauth_error"}). Ensure "${origin}" is added to Authorized JavaScript origins in Google Cloud Console.`
+                        );
+                    }
                 });
 
-                google.accounts.id.renderButton(
-                    document.getElementById("googleBtn"),
-                    {
+                const btnContainer = document.getElementById("googleBtn");
+                if (btnContainer) {
+                    btnContainer.innerHTML = "";
+                    google.accounts.id.renderButton(btnContainer, {
                         theme: document.documentElement.classList.contains("dark-mode") ? "filled_black" : "outline",
                         size: "large",
-                        width: "360",
+                        width: 360,
                         shape: "rectangular",
                         text: "continue_with"
-                    }
-                );
+                    });
+                }
+            } else if (retries > 0) {
+                setTimeout(() => initGoogleSignIn(retries - 1), 300);
+            } else {
+                const btnContainer = document.getElementById("googleBtn");
+                if (btnContainer) {
+                    btnContainer.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Google Sign-In unavailable offline. Use email login below.</span>`;
+                }
             }
-        };
+        }
+
+        window.addEventListener("load", () => initGoogleSignIn());
 
         let targetWs = "personal";
 
         document.addEventListener("DOMContentLoaded", function () {
             const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get("session") === "expired") {
+                showError("Your session has expired or you are signed out. Please sign in again.");
+            }
             targetWs = urlParams.get("workspace") || Memora.Workspace.getTargetWorkspace() || "personal";
             targetWs = targetWs.toLowerCase() === "collaborative" ? "collaborative" : "personal";
 

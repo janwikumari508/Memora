@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Collaborative Workspace — Memora</title>
     <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/personal.css">
     <link rel="stylesheet" href="../css/collaborative.css">
 </head>
 <body>
@@ -94,10 +95,13 @@
                         <p id="collabTeamDesc">Autonomous Campus Study Planner & Collaboration Suite · Institute of Technology</p>
                     </div>
 
-                    <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                         <div class="team-members-avatars" id="collabTeamAvatars">
                             <!-- Populated dynamically by collaborative.js -->
                         </div>
+                        <button type="button" class="btn-outline" id="collabManageMembersBtn" style="padding:8px 14px; font-size:0.82rem;">
+                            👥 Team Members
+                        </button>
                         <button type="button" class="btn-primary" id="collabScheduleMeetingBtn" style="padding:8px 14px; font-size:0.82rem;">
                             🗓️ Schedule Meeting
                         </button>
@@ -209,6 +213,9 @@
                                     <h2>Shared Documents & Assets</h2>
                                     <p>Team architecture blueprints & specifications</p>
                                 </div>
+                                <button type="button" class="btn-outline" id="collabAddResourceBtn" style="padding:6px 12px; font-size:0.8rem;">
+                                    + Add Resource
+                                </button>
                             </div>
                             <div id="collabResourcesList">
                                 <!-- Populated dynamically by collaborative.js -->

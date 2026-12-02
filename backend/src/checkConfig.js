@@ -1,6 +1,6 @@
-require("dotenv").config();
-const fs = require("fs");
 const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+const fs = require("fs");
 
 const envPath = path.join(__dirname, "..", ".env");
 const envText = fs.readFileSync(envPath, "utf8");
@@ -58,7 +58,13 @@ if (directUri) {
 const loginHtml = fs.readFileSync(path.join(__dirname, "../../login.html"), "utf8");
 const frontendId = loginHtml.match(/const\s+GOOGLE_CLIENT_ID\s*=\s*["']([^"']+)["']/)?.[1];
 if (process.env.GOOGLE_CLIENT_ID !== frontendId) issues.push("GOOGLE_CLIENT_ID does not match the browser client ID in login.html");
-if (!/^https?:\/\//.test(process.env.CLIENT_URL || "")) issues.push("CLIENT_URL must be an http(s) origin");
+const clientOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+if (!clientOrigins.length || clientOrigins.some((o) => !/^https?:\/\/[^/]+$/.test(o))) {
+  issues.push("CLIENT_URL must contain one or more comma-separated http(s) origins without trailing paths");
+}
 
 if (issues.length) {
   console.error("Configuration check failed:");

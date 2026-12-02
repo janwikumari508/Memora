@@ -86,11 +86,22 @@
     const AuthManager = {
         isLoggedIn() {
             const hasAuth = localStorage.getItem(STORAGE_KEYS.AUTH) === "true";
-            const hasToken = window.MemoraApi ? Boolean(window.MemoraApi.getToken()) : true;
+            const hasToken = window.MemoraApi ? Boolean(window.MemoraApi.getToken()) : false;
             return hasAuth && hasToken;
         },
 
         login(userData, targetWorkspace) {
+            const previousProfile = ProfileManager.getStoredProfile();
+            const newEmail = userData && userData.email ? String(userData.email).toLowerCase().trim() : "";
+            const prevEmail = previousProfile && previousProfile.email ? String(previousProfile.email).toLowerCase().trim() : "";
+
+            // Prevent data bleeding between different accounts in the same browser
+            if (newEmail && prevEmail && newEmail !== prevEmail) {
+                localStorage.removeItem(STORAGE_KEYS.TASKS);
+                localStorage.removeItem(STORAGE_KEYS.MIGRATION_DONE);
+                localStorage.removeItem("memora_collaborative_data");
+            }
+
             localStorage.setItem(STORAGE_KEYS.AUTH, "true");
             if (userData) {
                 ProfileManager.saveProfile(userData);
@@ -102,11 +113,14 @@
 
         logout() {
             localStorage.removeItem(STORAGE_KEYS.AUTH);
+            localStorage.removeItem(STORAGE_KEYS.TASKS);
+            localStorage.removeItem(STORAGE_KEYS.USER_PROFILE);
+            localStorage.removeItem(STORAGE_KEYS.MIGRATION_DONE);
+            localStorage.removeItem("memora_collaborative_data");
             if (window.MemoraApi) {
                 window.MemoraApi.clearToken();
             }
             ToastManager.show("Logged out successfully");
-            // Determine relative path to login.html
             const inSubdir = window.location.pathname.includes("/personal/") || window.location.pathname.includes("/collaborative/");
             window.location.href = inSubdir ? "../login.html" : "login.html";
         },
@@ -118,8 +132,34 @@
                 return false;
             }
             return true;
+        },
+
+        async refreshSession() {
+            if (!window.MemoraApi || !this.isLoggedIn()) return null;
+            try {
+                const res = await window.MemoraApi.Auth.getMe();
+                if (res && res.success && res.user) {
+                    ProfileManager.saveProfile(res.user);
+                    return res.user;
+                }
+            } catch (err) {
+                console.warn("Session refresh check failed:", err.message);
+            }
+            return null;
         }
     };
+
+    // Immediate route protection & active workspace sync on workspace pages
+    const isPersonalRoute = window.location.pathname.includes("/personal/");
+    const isCollabRoute = window.location.pathname.includes("/collaborative/");
+    if (isPersonalRoute || isCollabRoute) {
+        AuthManager.requireAuth();
+        if (isPersonalRoute) {
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_WORKSPACE, "personal");
+        } else if (isCollabRoute) {
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_WORKSPACE, "collaborative");
+        }
+    }
 
     /* =====================================================
        4. WORKSPACE CONTROLLER
@@ -145,9 +185,17 @@
         },
 
         // Seamless Workspace Switcher without re-logging in
-        switchTo(targetWorkspace) {
+        async switchTo(targetWorkspace) {
             const target = (targetWorkspace || "personal").toLowerCase();
             this.setActiveWorkspace(target);
+
+            if (window.MemoraApi && AuthManager.isLoggedIn()) {
+                try {
+                    await window.MemoraApi.Auth.updateProfile({ activeWorkspace: target });
+                } catch (err) {
+                    console.warn("Could not persist activeWorkspace to backend:", err.message);
+                }
+            }
 
             const isCurrentPersonal = window.location.pathname.includes("/personal/");
             const isCurrentCollab = window.location.pathname.includes("/collaborative/");
@@ -174,8 +222,8 @@
     const ProfileManager = {
         getDefaultProfile() {
             return {
-                name: "Janwi Kumari",
-                email: "janwi@student.edu",
+                name: "Student Member",
+                email: "",
                 course: "B.Tech Computer Science",
                 year: "3rd Year",
                 college: "Institute of Technology",
@@ -184,13 +232,18 @@
             };
         },
 
-        getProfile() {
+        getStoredProfile() {
             try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE));
-                return Object.assign(this.getDefaultProfile(), saved || {});
+                const raw = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
+                return raw ? JSON.parse(raw) : null;
             } catch (e) {
-                return this.getDefaultProfile();
+                return null;
             }
+        },
+
+        getProfile() {
+            const saved = this.getStoredProfile();
+            return Object.assign(this.getDefaultProfile(), saved || {});
         },
 
         saveProfile(data) {
@@ -202,14 +255,14 @@
         },
 
         getInitials(name) {
-            if (!name) return "JK";
+            if (!name) return "M";
             return name
                 .split(" ")
                 .filter(Boolean)
                 .map(part => part.charAt(0))
                 .join("")
                 .substring(0, 2)
-                .toUpperCase() || "JK";
+                .toUpperCase() || "M";
         }
     };
 
@@ -320,50 +373,64 @@
     }
 
     const TaskStorage = {
-        // Safe migration from local storage to MongoDB
+        isSyncing: false,
+
+        normalizeRemoteTask(t) {
+            return {
+                id: String(t._id || t.id),
+                title: t.title,
+                subject: t.subject || "General",
+                description: t.description || "",
+                date: t.dueDate || t.date,
+                time: t.time || "",
+                priority: t.priority || "Medium",
+                type: t.type || "Study",
+                workspace: t.workspaceType === "collaborative" ? "Collaborative" : "Personal",
+                workspaceId: t.workspaceId || null,
+                assignedTo: t.assignedTo || null,
+                completed: Boolean(t.completed),
+                completedAt: t.completedAt || null,
+                createdAt: t.createdAt || new Date().toISOString()
+            };
+        },
+
+        // Safe migration from local storage to MongoDB + full sync
         async syncWithBackend() {
             if (!window.MemoraApi || !AuthManager.isLoggedIn()) return;
             const token = window.MemoraApi.getToken();
             if (!token) return;
 
-            try {
-                // Check if already migrated
-                const isMigrated = localStorage.getItem(STORAGE_KEYS.MIGRATION_DONE) === "true";
-                const localTasks = this.getRawLocalTasks();
+            this.isSyncing = true;
+            window.dispatchEvent(new CustomEvent("memoraSyncState", { detail: { syncing: true } }));
 
-                if (!isMigrated && localTasks && localTasks.length > 0) {
-                    console.log("🔄 Performing one-time safe migration of local tasks to MongoDB...");
+            try {
+                // Only migrate genuine non-seed, non-MongoDB local tasks once
+                const isMigrated = localStorage.getItem(STORAGE_KEYS.MIGRATION_DONE) === "true";
+                const localTasks = this.getRawLocalTasks().filter(
+                    (t) => t && t.id && !String(t.id).startsWith("seed-task-") && !/^[a-f\d]{24}$/i.test(String(t.id))
+                );
+
+                if (!isMigrated && localTasks.length > 0) {
                     const res = await window.MemoraApi.Migration.migrateTasks(localTasks);
                     if (res && res.success) {
                         localStorage.setItem(STORAGE_KEYS.MIGRATION_DONE, "true");
-                        console.log("✅ Tasks successfully migrated to MongoDB:", res.message);
                     }
+                } else if (!isMigrated) {
+                    localStorage.setItem(STORAGE_KEYS.MIGRATION_DONE, "true");
                 }
 
-                // Fetch latest tasks from MongoDB
-                const wsType = WorkspaceManager.getActiveWorkspace();
-                const remote = await window.MemoraApi.Tasks.getAll({ workspaceType: wsType });
+                // Fetch all tasks (personal + collaborative) from MongoDB
+                const remote = await window.MemoraApi.Tasks.getAll({ workspaceType: "all" });
                 if (remote && remote.success && Array.isArray(remote.tasks)) {
-                    const normalized = remote.tasks.map(t => ({
-                        id: String(t._id),
-                        title: t.title,
-                        subject: t.subject || "General",
-                        description: t.description || "",
-                        date: t.dueDate,
-                        time: t.time || "",
-                        priority: t.priority || "Medium",
-                        type: t.type || "Study",
-                        workspace: t.workspaceType === "collaborative" ? "Collaborative" : "Personal",
-                        completed: Boolean(t.completed),
-                        completedAt: t.completedAt,
-                        createdAt: t.createdAt
-                    }));
-                    // Keep cache updated
+                    const normalized = remote.tasks.map((t) => this.normalizeRemoteTask(t));
                     localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(normalized));
                     window.dispatchEvent(new CustomEvent("memoraTasksUpdated", { detail: normalized }));
                 }
             } catch (err) {
                 console.warn("Tasks syncWithBackend error:", err.message);
+            } finally {
+                this.isSyncing = false;
+                window.dispatchEvent(new CustomEvent("memoraSyncState", { detail: { syncing: false } }));
             }
         },
 
@@ -380,15 +447,18 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.TASKS);
                 if (!raw) {
+                    // Never inject fake dummy tasks for authenticated users
+                    if (AuthManager.isLoggedIn()) return [];
                     const initial = getInitialTasks();
                     this.saveTasks(initial);
                     return initial;
                 }
                 const parsed = JSON.parse(raw);
-                if (!Array.isArray(parsed) || parsed.length === 0) {
-                    const initial = getInitialTasks();
-                    this.saveTasks(initial);
-                    return initial;
+                if (!Array.isArray(parsed)) {
+                    return [];
+                }
+                if (parsed.length === 0) {
+                    return [];
                 }
                 return parsed.map(t => ({
                     id: String(t.id || t._id || createId()),
@@ -400,6 +470,8 @@
                     priority: (t.priority || "Medium"),
                     type: t.type || "Study",
                     workspace: t.workspace || (t.workspaceType === "collaborative" ? "Collaborative" : "Personal"),
+                    workspaceId: t.workspaceId || null,
+                    assignedTo: t.assignedTo || null,
                     completed: Boolean(t.completed),
                     completedAt: t.completedAt || (t.completed ? new Date().toISOString() : null),
                     createdAt: t.createdAt || new Date().toISOString()
@@ -419,19 +491,46 @@
             }
         },
 
-        createTask(data) {
-            const tasks = this.getTasks();
-            const tempId = createId();
-            const newTask = {
-                id: tempId,
+        async createTask(data) {
+            const workspaceStr = data.workspace || (WorkspaceManager.getActiveWorkspace() === "collaborative" ? "Collaborative" : "Personal");
+            const payload = {
                 title: (data.title || "Untitled Task").trim(),
                 subject: (data.subject || "General").trim(),
                 description: (data.description || "").trim(),
-                date: data.date || getToday(),
+                dueDate: data.date || getToday(),
                 time: data.time || "",
                 priority: data.priority || "Medium",
                 type: data.type || "Study",
-                workspace: data.workspace || (WorkspaceManager.getActiveWorkspace() === "collaborative" ? "Collaborative" : "Personal"),
+                workspaceType: workspaceStr.toLowerCase(),
+                workspaceId: data.workspaceId || (workspaceStr.toLowerCase() === "collaborative" && window.MemoraCollab?.Storage?.activeWorkspaceId) || undefined,
+                assignedTo: data.assignedTo || undefined
+            };
+
+            if (window.MemoraApi && AuthManager.isLoggedIn()) {
+                const res = await window.MemoraApi.Tasks.create(payload);
+                if (res && res.success && res.task) {
+                    const created = this.normalizeRemoteTask(res.task);
+                    const tasks = this.getTasks();
+                    tasks.push(created);
+                    this.saveTasks(tasks);
+                    ToastManager.show(`Task created: "${created.title}"`);
+                    return created;
+                }
+                throw new Error(res?.message || "Failed to create task");
+            }
+
+            // Offline/unauthenticated fallback
+            const tasks = this.getTasks();
+            const newTask = {
+                id: createId(),
+                title: payload.title,
+                subject: payload.subject,
+                description: payload.description,
+                date: payload.dueDate,
+                time: payload.time,
+                priority: payload.priority,
+                type: payload.type,
+                workspace: workspaceStr,
                 completed: false,
                 completedAt: null,
                 createdAt: new Date().toISOString()
@@ -439,100 +538,93 @@
             tasks.push(newTask);
             this.saveTasks(tasks);
             ToastManager.show(`Task created: "${newTask.title}"`);
-
-            // Persist to backend if authenticated
-            if (window.MemoraApi && AuthManager.isLoggedIn()) {
-                window.MemoraApi.Tasks.create({
-                    title: newTask.title,
-                    subject: newTask.subject,
-                    description: newTask.description,
-                    dueDate: newTask.date,
-                    time: newTask.time,
-                    priority: newTask.priority,
-                    type: newTask.type,
-                    workspaceType: newTask.workspace.toLowerCase()
-                }).then(res => {
-                    if (res && res.success && res.task) {
-                        newTask.id = String(res.task._id);
-                        this.saveTasks(tasks);
-                    }
-                }).catch(err => console.warn("Backend create task error:", err));
-            }
-
             return newTask;
         },
 
-        updateTask(id, data) {
+        async updateTask(id, data) {
             const tasks = this.getTasks();
             const idx = tasks.findIndex(t => String(t.id) === String(id));
             if (idx === -1) return null;
 
-            tasks[idx] = Object.assign({}, tasks[idx], {
+            const updatedFields = {
                 title: (data.title !== undefined ? data.title : tasks[idx].title).trim(),
                 subject: (data.subject !== undefined ? data.subject : tasks[idx].subject).trim(),
                 description: (data.description !== undefined ? data.description : tasks[idx].description).trim(),
-                date: data.date || tasks[idx].date,
+                dueDate: data.date || tasks[idx].date,
                 time: data.time !== undefined ? data.time : tasks[idx].time,
                 priority: data.priority || tasks[idx].priority,
                 type: data.type || tasks[idx].type,
-                workspace: data.workspace || tasks[idx].workspace
-            });
+                workspaceType: (data.workspace || tasks[idx].workspace).toLowerCase()
+            };
 
-            this.saveTasks(tasks);
-            ToastManager.show(`Task updated: "${tasks[idx].title}"`);
-
-            // Persist to backend
-            if (window.MemoraApi && AuthManager.isLoggedIn()) {
-                window.MemoraApi.Tasks.update(id, {
-                    title: tasks[idx].title,
-                    subject: tasks[idx].subject,
-                    description: tasks[idx].description,
-                    dueDate: tasks[idx].date,
-                    time: tasks[idx].time,
-                    priority: tasks[idx].priority,
-                    type: tasks[idx].type,
-                    workspaceType: tasks[idx].workspace.toLowerCase()
-                }).catch(err => console.warn("Backend update task error:", err));
+            if (window.MemoraApi && AuthManager.isLoggedIn() && /^[a-f\d]{24}$/i.test(String(id))) {
+                const res = await window.MemoraApi.Tasks.update(id, updatedFields);
+                if (res && res.success && res.task) {
+                    tasks[idx] = this.normalizeRemoteTask(res.task);
+                    this.saveTasks(tasks);
+                    ToastManager.show(`Task updated: "${tasks[idx].title}"`);
+                    return tasks[idx];
+                }
+                throw new Error(res?.message || "Failed to update task");
             }
 
+            tasks[idx] = Object.assign({}, tasks[idx], {
+                title: updatedFields.title,
+                subject: updatedFields.subject,
+                description: updatedFields.description,
+                date: updatedFields.dueDate,
+                time: updatedFields.time,
+                priority: updatedFields.priority,
+                type: updatedFields.type,
+                workspace: data.workspace || tasks[idx].workspace
+            });
+            this.saveTasks(tasks);
+            ToastManager.show(`Task updated: "${tasks[idx].title}"`);
             return tasks[idx];
         },
 
-        deleteTask(id) {
+        async deleteTask(id) {
+            if (window.MemoraApi && AuthManager.isLoggedIn() && /^[a-f\d]{24}$/i.test(String(id))) {
+                const res = await window.MemoraApi.Tasks.delete(id);
+                if (!res || !res.success) {
+                    throw new Error(res?.message || "Failed to delete task");
+                }
+            }
+
             let tasks = this.getTasks();
             const initialLen = tasks.length;
             tasks = tasks.filter(t => String(t.id) !== String(id));
             if (tasks.length !== initialLen) {
                 this.saveTasks(tasks);
                 ToastManager.show("Task deleted");
-
-                // Persist to backend
-                if (window.MemoraApi && AuthManager.isLoggedIn()) {
-                    window.MemoraApi.Tasks.delete(id).catch(err => console.warn("Backend delete task error:", err));
-                }
-
                 return true;
             }
             return false;
         },
 
-        toggleTask(id, forceValue) {
+        async toggleTask(id, forceValue) {
             const tasks = this.getTasks();
             const task = tasks.find(t => String(t.id) === String(id));
             if (!task) return null;
 
+            if (window.MemoraApi && AuthManager.isLoggedIn() && /^[a-f\d]{24}$/i.test(String(id))) {
+                const res = await window.MemoraApi.Tasks.toggle(id);
+                if (res && res.success && res.task) {
+                    const updated = this.normalizeRemoteTask(res.task);
+                    const idx = tasks.findIndex(t => String(t.id) === String(id));
+                    if (idx !== -1) tasks[idx] = updated;
+                    this.saveTasks(tasks);
+                    ToastManager.show(updated.completed ? `Completed: "${updated.title}" 🎉` : `Task marked pending`);
+                    return updated;
+                }
+                throw new Error(res?.message || "Failed to update task status");
+            }
+
             const next = typeof forceValue === "boolean" ? forceValue : !task.completed;
             task.completed = next;
             task.completedAt = next ? new Date().toISOString() : null;
-
             this.saveTasks(tasks);
             ToastManager.show(next ? `Completed: "${task.title}" 🎉` : `Task marked pending`);
-
-            // Persist to backend
-            if (window.MemoraApi && AuthManager.isLoggedIn()) {
-                window.MemoraApi.Tasks.toggle(id).catch(err => console.warn("Backend toggle task error:", err));
-            }
-
             return task;
         },
 
@@ -669,7 +761,25 @@
             document.addEventListener("DOMContentLoaded", () => {
                 this.mountDropdown();
                 this.bindTriggers();
+                window.addEventListener("memoraProfileUpdated", () => this.refreshProfileUI());
             });
+        },
+
+        refreshProfileUI() {
+            const profile = ProfileManager.getProfile();
+            const initials = ProfileManager.getInitials(profile.name);
+            document.querySelectorAll("[data-profile-button]").forEach(btn => {
+                const avatar = btn.querySelector(".profile-avatar");
+                const nameEl = btn.querySelector(".profile-name");
+                if (avatar) avatar.textContent = initials;
+                if (nameEl) nameEl.textContent = profile.name;
+            });
+            const menuAvatar = document.getElementById("menuProfileAvatar");
+            const menuName = document.getElementById("menuProfileName");
+            const menuEmail = document.getElementById("menuProfileEmail");
+            if (menuAvatar) menuAvatar.textContent = initials;
+            if (menuName) menuName.textContent = profile.name;
+            if (menuEmail) menuEmail.textContent = profile.email;
         },
 
         mountDropdown() {
@@ -1111,8 +1221,10 @@
             });
 
             // Form Submit
-            modal.querySelector("#globalTaskForm").addEventListener("submit", (e) => {
+            modal.querySelector("#globalTaskForm").addEventListener("submit", async (e) => {
                 e.preventDefault();
+                const saveBtn = modal.querySelector("#taskModalSaveBtn");
+                const originalText = saveBtn.textContent;
                 const formData = {
                     title: modal.querySelector("#taskInputTitle").value,
                     subject: modal.querySelector("#taskInputSubject").value,
@@ -1124,13 +1236,21 @@
                     description: modal.querySelector("#taskInputDescription").value
                 };
 
-                if (this.editingTaskId) {
-                    TaskStorage.updateTask(this.editingTaskId, formData);
-                } else {
-                    TaskStorage.createTask(formData);
+                try {
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = "Saving...";
+                    if (this.editingTaskId) {
+                        await TaskStorage.updateTask(this.editingTaskId, formData);
+                    } else {
+                        await TaskStorage.createTask(formData);
+                    }
+                    close();
+                } catch (err) {
+                    ToastManager.show("Error: " + err.message);
+                } finally {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = originalText;
                 }
-
-                close();
             });
         },
 

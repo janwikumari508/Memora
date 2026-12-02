@@ -3,6 +3,7 @@ const router = express.Router();
 const authController = require("../controllers/authController");
 const { authenticate } = require("../middleware/auth");
 
+router.get("/config", authController.getConfig);
 router.post("/google", authController.googleLogin);
 router.post("/register", authController.register);
 router.post("/login", authController.login);

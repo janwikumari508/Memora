@@ -1,5 +1,30 @@
+# Dependencies
 node_modules/
+
+# Environment variables (keep example templates)
 .env
+.env.*
+.env.local
+.env.development
+.env.production
+!.env.example
+!backend/.env.example
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+
+# Private credentials & keys
+*.pem
+*.key
+*.p12
+*service-account*.json
+*credentials*.json
+
+# Logs & OS files
 .DS_Store
 *.log
 npm-debug.log*
+yarn-error.log*

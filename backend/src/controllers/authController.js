@@ -13,6 +13,26 @@ const generateToken = (userId) => {
   });
 };
 
+const formatUserResponse = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  avatar: user.avatar || "",
+  course: user.course || "B.Tech Computer Science",
+  year: user.year || "3rd Year",
+  college: user.college || "Institute of Technology",
+  role: user.role || "Lead Student Researcher",
+  activeWorkspace: user.activeWorkspace || "personal"
+});
+
+// Public Google OAuth Client ID (not a secret)
+exports.getConfig = (req, res) => {
+  return res.json({
+    success: true,
+    googleClientId: process.env.GOOGLE_CLIENT_ID || ""
+  });
+};
+
 // Seed default collaborative workspace for new users so collaborative features work seamlessly
 const ensureDefaultCollabWorkspace = async (user) => {
   try {
@@ -91,13 +111,14 @@ exports.googleLogin = async (req, res) => {
     }
 
     const { email, name, picture, sub: googleId } = payload;
+    const normalizedEmail = email.toLowerCase().trim();
 
-    let user = await User.findOne({ email });
+    let user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
       user = await User.create({
-        email,
-        name: name || email.split("@")[0],
+        email: normalizedEmail,
+        name: name || normalizedEmail.split("@")[0],
         googleId,
         avatar: picture || "",
         course: "B.Tech Computer Science",
@@ -125,16 +146,7 @@ exports.googleLogin = async (req, res) => {
       success: true,
       message: "Google authentication successful",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        course: user.course,
-        college: user.college,
-        role: user.role,
-        activeWorkspace: user.activeWorkspace
-      }
+      user: formatUserResponse(user)
     });
   } catch (error) {
     console.error("Google auth error:", error);
@@ -154,11 +166,16 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: "Name, email, and password are required." });
     }
 
-    if (password.length < 6) {
+    const normalizedEmail = String(email).toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ success: false, message: "Please provide a valid email address." });
+    }
+
+    if (String(password).length < 6) {
       return res.status(400).json({ success: false, message: "Password must be at least 6 characters." });
     }
 
-    const existing = await User.findOne({ email });
+    const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(400).json({ success: false, message: "User with this email already exists." });
     }
@@ -166,10 +183,10 @@ exports.register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
-      email,
+      name: String(name).trim(),
+      email: normalizedEmail,
       password: hashedPassword,
-      course: course || "B.Tech Computer Science",
+      course: (course && String(course).trim()) || "B.Tech Computer Science",
       role: "Lead Student Researcher"
     });
 
@@ -181,15 +198,7 @@ exports.register = async (req, res) => {
       success: true,
       message: "Account created successfully",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        course: user.course,
-        role: user.role,
-        activeWorkspace: user.activeWorkspace
-      }
+      user: formatUserResponse(user)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Registration error: " + error.message });
@@ -205,7 +214,8 @@ exports.login = async (req, res) => {
       return res.status(400).json({ success: false, message: "Email and password are required." });
     }
 
-    const user = await User.findOne({ email }).select("+password");
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail }).select("+password");
     if (!user) {
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
@@ -230,15 +240,7 @@ exports.login = async (req, res) => {
       success: true,
       message: "Login successful",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        course: user.course,
-        role: user.role,
-        activeWorkspace: user.activeWorkspace
-      }
+      user: formatUserResponse(user)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Login error: " + error.message });
@@ -249,7 +251,7 @@ exports.login = async (req, res) => {
 exports.getMe = async (req, res) => {
   return res.json({
     success: true,
-    user: req.user
+    user: formatUserResponse(req.user)
   });
 };
 
@@ -259,19 +261,31 @@ exports.updateProfile = async (req, res) => {
     const { name, course, college, year, role, activeWorkspace } = req.body;
     const user = req.user;
 
-    if (name) user.name = name;
-    if (course) user.course = course;
-    if (college) user.college = college;
-    if (year) user.year = year;
-    if (role) user.role = role;
-    if (activeWorkspace) user.activeWorkspace = activeWorkspace;
+    if (name !== undefined) {
+      const trimmed = String(name).trim();
+      if (!trimmed) {
+        return res.status(400).json({ success: false, message: "Name cannot be empty." });
+      }
+      user.name = trimmed;
+    }
+    if (course !== undefined && String(course).trim()) user.course = String(course).trim();
+    if (college !== undefined && String(college).trim()) user.college = String(college).trim();
+    if (year !== undefined && String(year).trim()) user.year = String(year).trim();
+    if (role !== undefined && String(role).trim()) user.role = String(role).trim();
+    if (activeWorkspace !== undefined) {
+      const ws = String(activeWorkspace).toLowerCase().trim();
+      if (ws !== "personal" && ws !== "collaborative") {
+        return res.status(400).json({ success: false, message: "Invalid activeWorkspace value." });
+      }
+      user.activeWorkspace = ws;
+    }
 
     await user.save();
 
     return res.json({
       success: true,
       message: "Profile updated successfully",
-      user
+      user: formatUserResponse(user)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Update error: " + error.message });

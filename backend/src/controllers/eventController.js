@@ -1,7 +1,25 @@
+const mongoose = require("mongoose");
 const Event = require("../models/Event");
+const Workspace = require("../models/Workspace");
 const WorkspaceMember = require("../models/WorkspaceMember");
 const Notification = require("../models/Notification");
-const User = require("../models/User");
+
+async function canAccessEvent(event, userId) {
+  if (event.ownerId.toString() === userId.toString()) return true;
+  if (event.workspaceType === "collaborative") {
+    const isParticipant = event.participants.some(
+      (p) => p.userId && p.userId.toString() === userId.toString()
+    );
+    if (isParticipant) return true;
+    if (event.workspaceId) {
+      const isMember = await WorkspaceMember.findOne({ workspaceId: event.workspaceId, userId });
+      if (isMember) return true;
+      const workspace = await Workspace.findById(event.workspaceId);
+      if (workspace && workspace.ownerId.toString() === userId.toString()) return true;
+    }
+  }
+  return false;
+}
 
 // Get Events
 exports.getEvents = async (req, res) => {
@@ -12,10 +30,18 @@ exports.getEvents = async (req, res) => {
     if (workspaceType === "collaborative") {
       filter.workspaceType = "collaborative";
       if (workspaceId) {
+        if (!mongoose.isValidObjectId(workspaceId)) {
+          return res.status(400).json({ success: false, message: "Invalid workspaceId." });
+        }
+        const isMember = await WorkspaceMember.findOne({ workspaceId, userId: req.user._id });
+        const workspace = !isMember ? await Workspace.findById(workspaceId) : null;
+        if (!isMember && (!workspace || workspace.ownerId.toString() !== req.user._id.toString())) {
+          return res.status(403).json({ success: false, message: "Access denied to workspace events." });
+        }
         filter.workspaceId = workspaceId;
       } else {
         const memberships = await WorkspaceMember.find({ userId: req.user._id }).select("workspaceId");
-        const workspaceIds = memberships.map(m => m.workspaceId);
+        const workspaceIds = memberships.map((m) => m.workspaceId);
         filter.$or = [
           { workspaceId: { $in: workspaceIds } },
           { "participants.userId": req.user._id },
@@ -56,22 +82,46 @@ exports.createEvent = async (req, res) => {
       participants = []
     } = req.body;
 
-    if (!title || !date) {
+    if (!title || !String(title).trim() || !date) {
       return res.status(400).json({ success: false, message: "Title and date are required." });
+    }
+
+    const normalizedWs = String(workspaceType).toLowerCase() === "collaborative" ? "collaborative" : "personal";
+    let validWorkspaceId = null;
+
+    if (normalizedWs === "collaborative" && workspaceId) {
+      if (!mongoose.isValidObjectId(workspaceId)) {
+        return res.status(400).json({ success: false, message: "Invalid workspaceId." });
+      }
+      const isMember = await WorkspaceMember.findOne({ workspaceId, userId: req.user._id });
+      const workspace = await Workspace.findById(workspaceId);
+      if (!isMember && (!workspace || workspace.ownerId.toString() !== req.user._id.toString())) {
+        return res.status(403).json({ success: false, message: "You are not a member of this workspace." });
+      }
+      validWorkspaceId = workspaceId;
+
+      if (workspace) {
+        workspace.activity.unshift({
+          text: `<strong>${req.user.name}</strong> scheduled meeting: <em>${String(title).trim()}</em>`,
+          time: "Just now",
+          icon: "🗓️"
+        });
+        await workspace.save();
+      }
     }
 
     const event = await Event.create({
       ownerId: req.user._id,
-      title,
-      eventType,
-      date,
-      time,
-      agenda,
-      notes,
-      workspaceType: workspaceType.toLowerCase() === "collaborative" ? "collaborative" : "personal",
-      workspaceId: workspaceId || null,
-      participants: participants.map(p => ({
-        userId: p.userId || null,
+      title: String(title).trim(),
+      eventType: ["meeting", "event", "exam", "reminder"].includes(eventType) ? eventType : "meeting",
+      date: String(date).trim(),
+      time: String(time || "10:00").trim(),
+      agenda: String(agenda || "").trim(),
+      notes: String(notes || "").trim(),
+      workspaceType: normalizedWs,
+      workspaceId: validWorkspaceId,
+      participants: (Array.isArray(participants) ? participants : []).map((p) => ({
+        userId: p.userId && mongoose.isValidObjectId(p.userId) ? p.userId : null,
         name: p.name || "",
         email: p.email || "",
         status: "invited"
@@ -79,15 +129,15 @@ exports.createEvent = async (req, res) => {
     });
 
     // Notify participants
-    if (participants && participants.length > 0) {
+    if (Array.isArray(participants) && participants.length > 0) {
       for (const p of participants) {
-        if (p.userId && p.userId.toString() !== req.user._id.toString()) {
+        if (p.userId && mongoose.isValidObjectId(p.userId) && p.userId.toString() !== req.user._id.toString()) {
           await Notification.create({
             userId: p.userId,
-            title: `Meeting Invitation: ${title}`,
-            message: `${req.user.name} invited you to "${title}" on ${date} at ${time}.`,
+            title: `Meeting Invitation: ${event.title}`,
+            message: `${req.user.name} invited you to "${event.title}" on ${event.date} at ${event.time}.`,
             type: "meeting_invitation",
-            referenceId: event._id,
+            referenceId: event._id.toString(),
             referenceModel: "Event"
           });
         }
@@ -104,14 +154,22 @@ exports.createEvent = async (req, res) => {
 exports.updateEvent = async (req, res) => {
   try {
     const { id } = req.params;
-    const event = await Event.findById(id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid event ID." });
+    }
 
+    const event = await Event.findById(id);
     if (!event) return res.status(404).json({ success: false, message: "Event not found" });
+
+    const allowed = await canAccessEvent(event, req.user._id);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: "Unauthorized to modify this event." });
+    }
 
     const updates = req.body;
     const isReschedule = updates.date && updates.date !== event.date;
 
-    ["title", "date", "time", "agenda", "notes", "status", "eventType"].forEach(field => {
+    ["title", "date", "time", "agenda", "notes", "status", "eventType"].forEach((field) => {
       if (updates[field] !== undefined) event[field] = updates[field];
     });
 
@@ -121,10 +179,11 @@ exports.updateEvent = async (req, res) => {
 
     await event.save();
 
-    // Notify participants if rescheduled or cancelled
     if (isReschedule || updates.status === "cancelled") {
       const type = updates.status === "cancelled" ? "meeting_cancelled" : "meeting_rescheduled";
-      const actionText = updates.status === "cancelled" ? "has been cancelled" : `has been rescheduled to ${event.date} at ${event.time}`;
+      const actionText = updates.status === "cancelled"
+        ? "has been cancelled"
+        : `has been rescheduled to ${event.date} at ${event.time}`;
 
       for (const p of event.participants) {
         if (p.userId && p.userId.toString() !== req.user._id.toString()) {
@@ -133,7 +192,7 @@ exports.updateEvent = async (req, res) => {
             title: `Meeting Update: ${event.title}`,
             message: `Meeting "${event.title}" ${actionText}.`,
             type,
-            referenceId: event._id,
+            referenceId: event._id.toString(),
             referenceModel: "Event"
           });
         }
@@ -150,12 +209,16 @@ exports.updateEvent = async (req, res) => {
 exports.deleteEvent = async (req, res) => {
   try {
     const { id } = req.params;
-    const event = await Event.findById(id);
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid event ID." });
+    }
 
+    const event = await Event.findById(id);
     if (!event) return res.status(404).json({ success: false, message: "Event not found" });
 
-    if (event.ownerId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ success: false, message: "Unauthorized to delete this event" });
+    const allowed = await canAccessEvent(event, req.user._id);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: "Unauthorized to delete this event." });
     }
 
     await Event.findByIdAndDelete(id);

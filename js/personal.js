@@ -434,6 +434,7 @@
                 this.currentMonth = 0;
                 this.currentYear++;
             }
+            this.loadedMonthKey = null;
             this.render();
         },
 
@@ -447,30 +448,37 @@
                 titleEl.textContent = `${monthNames[this.currentMonth]} ${this.currentYear}`;
             }
 
-            // If unified calendar items are cached/available from backend, include them!
-            let tasks = Memora.Tasks.getTasks();
-            const today = Memora.Utils.getToday();
+            const tasks = Memora.Tasks.getTasks();
+            const monthKey = `${this.currentYear}-${this.currentMonth}`;
 
-            // Fetch unified calendar items asynchronously if not yet loaded for this month
-            if (window.MemoraApi && Memora.Auth.isLoggedIn() && !this._fetchingCal) {
-                this._fetchingCal = true;
-                window.MemoraApi.Calendar.getUnified(this.currentMonth + 1, this.currentYear).then(res => {
-                    this._fetchingCal = false;
-                    if (res && res.success && res.items) {
+            if (window.MemoraApi && Memora.Auth.isLoggedIn() && this.fetchingMonthKey !== monthKey && this.loadedMonthKey !== monthKey) {
+                this.fetchingMonthKey = monthKey;
+                const targetYear = this.currentYear;
+                const targetMonth = this.currentMonth + 1;
+                window.MemoraApi.Calendar.getUnified(targetMonth, targetYear).then(res => {
+                    if (this.fetchingMonthKey === monthKey) {
+                        this.fetchingMonthKey = null;
+                    }
+                    // Ignore stale response if user navigated to another month while in flight
+                    if (`${this.currentYear}-${this.currentMonth}` !== monthKey) return;
+                    if (res && res.success && Array.isArray(res.items)) {
+                        this.loadedMonthKey = monthKey;
                         this.unifiedItems = res.items;
                         this.renderGridWithItems(res.items);
                     }
-                }).catch(() => { this._fetchingCal = false; });
+                }).catch(() => {
+                    if (this.fetchingMonthKey === monthKey) this.fetchingMonthKey = null;
+                });
             }
 
-            if (this.unifiedItems && this.unifiedItems.length > 0) {
+            if (this.loadedMonthKey === monthKey && Array.isArray(this.unifiedItems)) {
                 this.renderGridWithItems(this.unifiedItems);
                 return;
             }
 
-            // Fallback to local tasks
             this.renderGridWithItems(tasks.map(t => ({
                 id: t.id,
+                itemType: "task",
                 title: t.title,
                 date: t.date,
                 priority: t.priority,
@@ -559,9 +567,10 @@
             } else {
                 tasksListHtml = items.map(t => `
                     <div class="task-card-item ${t.completed ? "is-completed" : ""}" style="margin-top: 8px;">
-                        <button type="button" class="task-checkbox-btn ${t.completed ? "checked" : ""}" data-toggle-task="${t.id}">
-                            ${t.completed ? "✓" : ""}
-                        </button>
+                        ${t.itemType === "event"
+                            ? `<span style="width:22px; text-align:center; font-size:1rem;">🗓️</span>`
+                            : `<button type="button" class="task-checkbox-btn ${t.completed ? "checked" : ""}" data-toggle-task="${t.id}">${t.completed ? "✓" : ""}</button>`
+                        }
                         <div class="task-main-details">
                             <div class="task-title">${Memora.Utils.escapeHTML(t.title)}</div>
                             <div class="task-meta-sub">
@@ -732,7 +741,13 @@
             `).join("");
 
             container.querySelectorAll("[data-toggle-task]").forEach(btn => {
-                btn.addEventListener("click", () => Memora.Tasks.toggleTask(btn.dataset.toggleTask));
+                btn.addEventListener("click", async () => {
+                    try {
+                        await Memora.Tasks.toggleTask(btn.dataset.toggleTask);
+                    } catch (err) {
+                        Memora.Toast.show("Error: " + err.message);
+                    }
+                });
             });
 
             container.querySelectorAll("[data-edit-task]").forEach(btn => {
@@ -740,9 +755,13 @@
             });
 
             container.querySelectorAll("[data-delete-task]").forEach(btn => {
-                btn.addEventListener("click", () => {
+                btn.addEventListener("click", async () => {
                     if (window.confirm("Are you sure you want to delete this study task?")) {
-                        Memora.Tasks.deleteTask(btn.dataset.deleteTask);
+                        try {
+                            await Memora.Tasks.deleteTask(btn.dataset.deleteTask);
+                        } catch (err) {
+                            Memora.Toast.show("Error: " + err.message);
+                        }
                     }
                 });
             });
@@ -1033,7 +1052,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="editProfEmail">Email Address</label>
-                                <input type="email" id="editProfEmail" required>
+                                <input type="email" id="editProfEmail" disabled style="opacity:0.7; cursor:not-allowed;">
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
@@ -1051,7 +1070,7 @@
                             </div>
                             <div class="modal-actions">
                                 <button type="button" class="btn-outline" id="editProfileCancelBtn">Cancel</button>
-                                <button type="submit" class="btn-primary">Save Changes</button>
+                                <button type="submit" class="btn-primary" id="editProfileSubmitBtn">Save Changes</button>
                             </div>
                         </form>
                     </div>
@@ -1062,18 +1081,35 @@
                 modal.querySelector("#editProfileCloseBtn").addEventListener("click", close);
                 modal.querySelector("#editProfileCancelBtn").addEventListener("click", close);
 
-                modal.querySelector("#editProfileForm").addEventListener("submit", (e) => {
+                modal.querySelector("#editProfileForm").addEventListener("submit", async (e) => {
                     e.preventDefault();
-                    Memora.Profile.saveProfile({
+                    const saveBtn = modal.querySelector("#editProfileSubmitBtn");
+                    const payload = {
                         name: modal.querySelector("#editProfName").value.trim(),
-                        email: modal.querySelector("#editProfEmail").value.trim(),
                         course: modal.querySelector("#editProfCourse").value.trim(),
                         year: modal.querySelector("#editProfYear").value.trim(),
                         college: modal.querySelector("#editProfCollege").value.trim()
-                    });
-                    close();
-                    Memora.Toast.show("Profile updated successfully");
-                    this.render();
+                    };
+                    try {
+                        saveBtn.disabled = true;
+                        saveBtn.textContent = "Saving...";
+                        if (window.MemoraApi && Memora.Auth.isLoggedIn()) {
+                            const res = await window.MemoraApi.Auth.updateProfile(payload);
+                            if (res && res.success && res.user) {
+                                Memora.Profile.saveProfile(res.user);
+                            }
+                        } else {
+                            Memora.Profile.saveProfile(payload);
+                        }
+                        close();
+                        Memora.Toast.show("Profile updated successfully");
+                        this.render();
+                    } catch (err) {
+                        Memora.Toast.show("Failed to update profile: " + err.message);
+                    } finally {
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = "Save Changes";
+                    }
                 });
             }
 
@@ -1100,20 +1136,26 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+        if (!Memora.Auth.requireAuth()) return;
+
         PersonalDashboard.init();
         PersonalCalendar.init();
         PersonalTasks.init();
         PersonalVault.init();
         renderPersonalModules();
 
-        // Background sync tasks with MongoDB
+        // Sync user session & tasks with MongoDB
+        Memora.Auth.refreshSession().then(() => renderPersonalModules());
         if (Memora.Tasks && Memora.Tasks.syncWithBackend) {
             Memora.Tasks.syncWithBackend().then(() => {
                 renderPersonalModules();
             });
         }
 
-        window.addEventListener("memoraTasksUpdated", () => renderPersonalModules());
+        window.addEventListener("memoraTasksUpdated", () => {
+            PersonalCalendar.loadedMonthKey = null;
+            renderPersonalModules();
+        });
         window.addEventListener("memoraProfileUpdated", () => renderPersonalModules());
     });
 
